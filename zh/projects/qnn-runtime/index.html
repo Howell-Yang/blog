@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <script>(function(){var d=document.documentElement;d.classList.add("js");var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}d.setAttribute("data-theme",t)})();</script>
+
+  <title>QNN runtime：车端推理框架里的后端扩展与模型接入 · 杨豪</title>
+  <meta name="description" content="杨豪，轻舟智航模型量化与部署负责人：PTQ、QAT 与量化感知蒸馏，地平线、英伟达、高通与爱芯芯片上的端侧推理，机器学习基础设施。">
+  <meta name="author" content="杨豪">
+  <meta name="keywords" content="Yang Hao, 杨豪, model quantization, QAT, PTQ, QAD, model deployment, TensorRT, Horizon J6, autonomous driving, ML infrastructure, edge AI">
+
+  
+  <meta property="og:site_name" content="Yang Hao (杨豪)">
+  <meta property="og:title" content="QNN runtime：车端推理框架里的后端扩展与模型接入 · 杨豪">
+  <meta property="og:description" content="杨豪，轻舟智航模型量化与部署负责人：PTQ、QAT 与量化感知蒸馏，地平线、英伟达、高通与爱芯芯片上的端侧推理，机器学习基础设施。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://www.howellyang.com/zh/projects/qnn-runtime/">
+  <meta property="og:image" content="https://www.howellyang.com/public/img/avatar.jpg">
+  <meta name="twitter:card" content="summary">
+
+  <link rel="canonical" href="https://www.howellyang.com/zh/projects/qnn-runtime/">
+  <link rel="alternate" hreflang="zh-CN" href="https://www.howellyang.com/zh/projects/qnn-runtime/">
+  <link rel="alternate" hreflang="en" href="https://www.howellyang.com/projects/qnn-runtime/">
+  <meta property="og:locale" content="zh_CN">
+
+  
+  <link rel="stylesheet" href="/public/font-awesome/css/font-awesome.min.css">
+  <link rel="stylesheet" href="/css/syntax.css">
+  <link rel="stylesheet" href="/css/site.css?v=3cd579e73f">
+
+  <link rel="icon" href="/assets/favicon.ico">
+  <link rel="apple-touch-icon" href="/public/img/avatar.jpg">
+
+  
+</head>
+
+<body class="is-page lang-zh">
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="site-name" href="/zh/"><span class="brand-mark" aria-hidden="true">YH</span><span class="site-name-text">杨豪<span class="site-name-zh">Yang Hao</span></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/zh/">简历</a>
+      <a class="active" href="/zh/projects/">项目</a>
+      <a href="/archives/">博客</a>
+    </nav>
+    <div class="header-tools">
+      <button class="icon-btn theme-toggle" type="button" aria-label="切换浅色 / 深色主题" title="切换浅色 / 深色主题"><i class="fa fa-moon-o only-light" aria-hidden="true"></i><i class="fa fa-sun-o only-dark" aria-hidden="true"></i></button>
+      <a class="lang-switch" href="/projects/qnn-runtime/" lang="en" title="English version">EN</a>
+      <a class="btn btn-sm header-cv" href="/files/YangHao_CV_zh.pdf" title="下载简历 PDF" aria-label="下载简历 PDF"><i class="fa fa-download" aria-hidden="true"></i><span>PDF</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="container">
+<article class="project-page">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/zh/">简历</a><span aria-hidden="true">/</span><a href="/zh/projects/">项目</a>
+  </nav>
+
+  <header class="pp-header">
+    <h1 class="pp-title">QNN runtime：车端推理框架里的后端扩展与模型接入</h1>
+    <p class="pp-summary">公司的车端推理框架用网络、会话、张量三个统一接口屏蔽芯片差异，同一套模型代码既能跑在车端芯片上，也能在 x86 上仿真和回放。这个框架早于我入职，由多个团队共同维护；我和团队做的是后端扩展和量产模型接入。本页讲三件具体的事：把激光雷达检测模型迁入框架、定位一次耗时回退、今年在爱芯后端上适配 20 余个模型。</p>
+    <p class="pp-meta"><span><i class="fa fa-building-o" aria-hidden="true"></i> 轻舟智航</span><span><i class="fa fa-calendar-o" aria-hidden="true"></i> 2022 – 2026</span><span><i class="fa fa-user-o" aria-hidden="true"></i> 后端扩展与模型接入（参与）</span>
+    </p>
+    <div class="pp-metrics">
+      <div class="pp-metric"><span class="metric-value">4 → 1</span><span class="metric-label">个子模型合并后迁入统一框架</span></div>
+      <div class="pp-metric"><span class="metric-value">79.5 → 51.3 ms</span><span class="metric-label">一次耗时回退的定位与修复（Orin）</span></div>
+      <div class="pp-metric"><span class="metric-value">20 余个</span><span class="metric-label">模型在爱芯后端上的适配合入主线（2026）</span></div>
+    </div>
+    <ul class="tags" aria-label="Topics"><li>车端推理框架</li><li>TensorRT 插件</li><li>LibTorch</li><li>多芯片后端</li><li>模型接入</li>
+    </ul>
+  </header>
+  <details class="toc" open>
+    <summary>本页目录</summary>
+    <nav id="TableOfContents">
+  <ul>
+    <li><a href="#what-it-is">框架是什么</a></li>
+    <li><a href="#who-did-what">分工</a></li>
+    <li><a href="#lidar-migration">把激光雷达检测模型迁入框架</a></li>
+    <li><a href="#latency-regression">定位一次耗时回退</a></li>
+    <li><a href="#axera-backend">2026 年：爱芯后端上的模型适配</a></li>
+    <li><a href="#lessons">经验</a></li>
+  </ul>
+</nav>
+  </details>
+
+  <div class="pp-content">
+    <aside class="star-box" data-unit="2a" aria-label="背景 / 问题 / 行动 / 结果">
+      <p class="star-box-head"><span class="star-tag">技术 2a</span>车端推理框架：后端扩展与量产模型接入</p>
+      <p class="star-metric"><strong>4 → 1</strong>个子模型合并迁入统一框架 · 2022 – 2026</p>
+      <dl class="star">
+        <div><dt>背景</dt><dd>公司的车端推理框架用统一的“网络 / 会话 / 张量”接口屏蔽芯片差异，同一套模型代码可以跑在多类芯片和 x86 仿真上。</dd></div>
+        <div><dt>问题</dt><dd>新算子、新平台和在框架外运行的存量模型都要接入这套接口，且不能牺牲耗时与精度。</dd></div>
+        <div><dt>行动</dt><dd><ul>
+            <li><strong>模型迁入</strong>：把由 4 个子模型组成、在框架外运行的激光雷达检测模型合并为 1 个模型迁入框架；自研 scatter-max TensorRT 插件（CUDA），并为框架扩展 int32 等输入类型。</li>
+            <li><strong>性能</strong>：定位并修复该模型在 Orin 上的一次耗时回退（根因是后处理被留在了模型内）；另为 LibTorch 后端做了推理提速。</li>
+            <li><strong>新芯片</strong>：2026 年把 20 余个模型在新芯片后端上的适配合入主线。</li>
+          </ul></dd></div>
+        <div class="star-r"><dt>结果</dt><dd>迁移前后耗时相当，实车测试未见异常；耗时回退由 79.5 ms 恢复到 51.3 ms。</dd></div>
+      </dl>
+    </aside>
+    <h2 id="what-it-is">框架是什么</h2>
+<p>QNN runtime 是车上运行神经网络的推理框架。它分三层：</p>
+<figure class="figure" data-fig="st-runtime">
+  <div class="fig-scroll" title="点击放大，再点一次或按 Esc 还原"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 404" class="fig fig-st-runtime" role="img" aria-label="structure of the on-vehicle inference runtime and my team&#x27;s work in it"><title>structure of the on-vehicle inference runtime and my team&#x27;s work in it</title><defs><marker id="st-runtime-ah-faint" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.2 L9,5 L1,8.8 Z" fill="var(--f-faint,#8a94a3)"/></marker></defs><rect x="30.0" y="24.0" width="676.0" height="62.0" rx="12" fill="var(--f-blue-soft,#e3eefb)"/><text x="50.0" y="51.0" font-size="17.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">模型代码：只写一套</text><text x="50.0" y="73.0" font-size="13.5" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">每个模型按平台各有一份配置，代码不随芯片分叉</text><path d="M368.0,88.0 L368.0,112.0" fill="none" stroke="var(--f-faint,#8a94a3)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#st-runtime-ah-faint)"/><text x="30.0" y="110.0" font-size="13" font-weight="700" fill="var(--f-faint,#8a94a3)" text-anchor="start" letter-spacing="0.5">统一接口</text><rect x="30.0" y="118.0" width="216.0" height="76.0" rx="10" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="46.0" y="146.0" font-size="17" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">网络 Net</text><text x="46.0" y="168.0" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">按配置创建，选择后端</text><rect x="260.0" y="118.0" width="216.0" height="76.0" rx="10" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="276.0" y="146.0" font-size="17" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">会话 Session</text><text x="276.0" y="168.0" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">推理上下文，绑定输入输出</text><rect x="490.0" y="118.0" width="216.0" height="76.0" rx="10" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="506.0" y="146.0" font-size="17" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">张量 Tensor</text><text x="506.0" y="168.0" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">形状、类型、量化 scale</text><path d="M368.0,196.0 L368.0,220.0" fill="none" stroke="var(--f-faint,#8a94a3)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#st-runtime-ah-faint)"/><text x="30.0" y="218.0" font-size="13" font-weight="700" fill="var(--f-faint,#8a94a3)" text-anchor="start" letter-spacing="0.5">可切换的后端</text><rect x="30.0" y="226.0" width="331.0" height="96.0" rx="12" fill="var(--f-blue-soft,#e3eefb)"/><text x="46.0" y="253.0" font-size="15" font-weight="700" fill="var(--f-blue-ink,#174a87)" text-anchor="start">车端芯片</text><rect x="46.0" y="275.0" width="65.7" height="30.0" rx="15.0" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="78.9" y="294.9" font-size="13.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="middle">地平线</text><rect x="119.7" y="275.0" width="65.7" height="30.0" rx="15.0" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="152.6" y="294.9" font-size="13.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="middle">英伟达</text><rect x="193.5" y="275.0" width="51.2" height="30.0" rx="15.0" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="219.1" y="294.9" font-size="13.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="middle">高通</text><rect x="252.6" y="275.0" width="51.2" height="30.0" rx="15.0" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="278.2" y="294.9" font-size="13.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="middle">爱芯</text><rect x="375.0" y="226.0" width="331.0" height="96.0" rx="12" fill="var(--f-violet-soft,#ebe8fb)"/><text x="391.0" y="253.0" font-size="15" font-weight="700" fill="var(--f-violet-ink,#3d2fa0)" text-anchor="start">x86 仿真与回放</text><rect x="391.0" y="275.0" width="93.8" height="30.0" rx="15.0" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="437.9" y="294.9" font-size="13.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="middle">TensorRT</text><rect x="492.8" y="275.0" width="87.5" height="30.0" rx="15.0" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="536.5" y="294.9" font-size="13.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="middle">LibTorch</text><rect x="588.3" y="275.0" width="80.3" height="30.0" rx="15.0" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="628.4" y="294.9" font-size="13.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="middle">定点仿真</text><rect x="30.0" y="340.0" width="1140.0" height="44.0" rx="22" fill="var(--f-soft,#f3f6fa)"/><text x="600.0" y="367.0" font-size="14" font-weight="600" fill="var(--f-body,#2a3441)" text-anchor="middle">框架在我入职前已经建立，由多个团队共同维护；右侧是我和团队的工作：后端扩展与模型接入。</text><rect x="724.0" y="24.0" width="446.0" height="298.0" rx="14" fill="var(--f-orange-soft,#fdebe2)"/><text x="744.0" y="54.0" font-size="17.5" font-weight="700" fill="var(--f-orange-ink,#a8431a)" text-anchor="start">我和团队在其中做的</text><circle cx="754.0" cy="79.0" r="11" fill="var(--f-orange,#eb6834)"/><text x="754.0" y="83.6" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">1</text><text x="774.0" y="84.0" font-size="14.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">新芯片后端上的模型接入</text><text x="774.0" y="105.0" font-size="12.5" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">2026 年把 20 余个模型在爱芯后端上的适配合入主线</text><circle cx="754.0" cy="127.0" r="11" fill="var(--f-orange,#eb6834)"/><text x="754.0" y="131.6" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">2</text><text x="774.0" y="132.0" font-size="14.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">TensorRT 自定义算子</text><text x="774.0" y="153.0" font-size="12.5" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">scatter-max 插件（CUDA）及单元测试</text><circle cx="754.0" cy="175.0" r="11" fill="var(--f-orange,#eb6834)"/><text x="754.0" y="179.6" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">3</text><text x="774.0" y="180.0" font-size="14.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">输入类型扩展</text><text x="774.0" y="201.0" font-size="12.5" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">为框架增加 int32 等输入类型</text><circle cx="754.0" cy="223.0" r="11" fill="var(--f-orange,#eb6834)"/><text x="754.0" y="227.6" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">4</text><text x="774.0" y="228.0" font-size="14.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">LibTorch 后端提速</text><text x="774.0" y="249.0" font-size="12.5" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">加快 x86 仿真与回放的推理</text><circle cx="754.0" cy="271.0" r="11" fill="var(--f-orange,#eb6834)"/><text x="754.0" y="275.6" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">5</text><text x="774.0" y="276.0" font-size="14.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">存量模型迁入</text><text x="774.0" y="297.0" font-size="12.5" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">框架外运行的激光雷达检测模型合并后迁入</text></svg></div>
+</figure>
+<ul>
+<li><strong>模型代码</strong>只写一套。每个模型按平台各有一份配置；后端已经支持所需的算子和输入类型时，换芯片只需要换配置。</li>
+<li><strong>统一接口</strong>有三个：网络、会话、张量。模型代码只和这三个接口打交道。</li>
+<li><strong>后端</strong>可以切换：车端有四类芯片，x86 上有 TensorRT、LibTorch 和定点仿真。</li>
+</ul>
+<p>这样做的直接好处是，路测发现的问题可以在 x86 上用同一套模型代码回放和排查，不必每次都上板。</p>
+<h2 id="who-did-what">分工</h2>
+<aside class="callout callout-caveat">这个框架从 2022 年 4 月开始建设，早于我入职，框架核心和各芯片后端由多个团队共同维护。我和团队的工作是后端扩展和模型接入，下面三节各讲一件。</aside>
+<h2 id="lidar-migration">把激光雷达检测模型迁入框架</h2>
+<p>2022 年底，激光雷达检测模型还在框架之外运行，由 4 个子模型串起来。这是框架之外单独的一套推理代码，要单独维护。</p>
+<ul>
+<li><strong>合并</strong>：把 4 个子模型合并成 1 个模型，迁入框架。</li>
+<li><strong>补算子</strong>：模型需要 scatter-max（按索引分组取最大值），当时 TensorRT 没有现成的实现，我用 CUDA 写了一个 TensorRT 插件。</li>
+<li><strong>扩展输入类型</strong>：为框架增加 int32 等输入类型。</li>
+</ul>
+<aside class="callout callout-result">迁移前后耗时相当，实车测试没有发现异常。</aside>
+<h2 id="latency-regression">定位一次耗时回退</h2>
+<p>2023 年 3 月，这个模型在 Orin 上的耗时从 51.2 ms 涨到 79.5 ms。原因是后处理被留在了模型里，本该在模型之外做的计算被算进了推理。把后处理移出去之后，耗时回到 51.3 ms。</p>
+<p>另外，我为 LibTorch 后端做过一次推理提速。</p>
+<h2 id="axera-backend">2026 年：爱芯后端上的模型适配</h2>
+<p>2026 年公司把城市 NOA 方案迁到爱芯平台。在框架这一层，要做的是让每个模型在新后端上有一份可用的配置，并且输出与原平台一致。我把 20 余个模型在爱芯后端上的适配合入了主线。</p>
+<p>爱芯平台有量化（QDQ）和 FP16 两条转换路径；11 月，四个 Transformer 模型的量化版本合入主线。整个项目的计划、路测和结果见<a href="/zh/projects/axera-m95/">新芯片上的城市 NOA（爱芯 M97）</a>。</p>
+<h2 id="lessons">经验</h2>
+<ul>
+<li><strong>先迁进框架，再谈优化。</strong>框架外的模型是单独的一套推理代码，维护和排查都要单独做。</li>
+<li><strong>耗时回退要按模型边界查。</strong>先确认哪些计算被算进了推理，再看算子本身。</li>
+<li><strong>说清楚分工。</strong>在多人共同维护的框架里，写明自己做的是哪一部分，别人才知道该找谁。</li>
+</ul>
+
+  </div>
+
+  <footer class="post-meta">
+    <nav class="post-nav" aria-label="更多项目"><a href="/zh/projects/qnn-web/">&larr; QNN Web：面向所有芯片的一键模型转换</a><a href="/zh/projects/axera-m95/">新芯片上的城市 NOA（爱芯 M97） &rarr;</a>
+    </nav>
+    <p class="back-links"><a href="/zh/projects/">全部项目</a> &middot; <a href="/zh/">返回简历</a></p>
+  </footer>
+</article>
+
+</main>
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span>&copy; 2026 杨豪 (Yang Hao)</span>
+    <span class="footer-links">
+      <a href="mailto:howellyang@buaa.edu.cn" title="Email"><i class="fa fa-envelope" aria-hidden="true"></i> 邮箱</a>
+      <a href="https://github.com/Howell-Yang" title="GitHub"><i class="fa fa-github" aria-hidden="true"></i> GitHub</a>
+    </span>
+  </div>
+</footer>
+<script src="/js/site.js?v=67200a6b88" defer></script>
+</body>
+</html>
+

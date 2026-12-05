@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <script>(function(){var d=document.documentElement;d.classList.add("js");var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}d.setAttribute("data-theme",t)})();</script>
+
+  <title>QNN runtime: backend extensions and model integration in the on-vehicle runtime · Yang Hao</title>
+  <meta name="description" content="Yang Hao (杨豪): model quantization and deployment lead for autonomous driving at QCraft. PTQ, QAT and quantization-aware distillation; on-device inference on Horizon, NVIDIA, Qualcomm and AXERA chips; ML infrastructure.">
+  <meta name="author" content="Yang Hao">
+  <meta name="keywords" content="Yang Hao, 杨豪, model quantization, QAT, PTQ, QAD, model deployment, TensorRT, Horizon J6, autonomous driving, ML infrastructure, edge AI">
+
+  
+  <meta property="og:site_name" content="Yang Hao (杨豪)">
+  <meta property="og:title" content="QNN runtime: backend extensions and model integration in the on-vehicle runtime · Yang Hao">
+  <meta property="og:description" content="Yang Hao (杨豪): model quantization and deployment lead for autonomous driving at QCraft. PTQ, QAT and quantization-aware distillation; on-device inference on Horizon, NVIDIA, Qualcomm and AXERA chips; ML infrastructure.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://www.howellyang.com/projects/qnn-runtime/">
+  <meta property="og:image" content="https://www.howellyang.com/public/img/avatar.jpg">
+  <meta name="twitter:card" content="summary">
+
+  <link rel="canonical" href="https://www.howellyang.com/projects/qnn-runtime/">
+  <link rel="alternate" hreflang="en" href="https://www.howellyang.com/projects/qnn-runtime/">
+  <link rel="alternate" hreflang="zh-CN" href="https://www.howellyang.com/zh/projects/qnn-runtime/">
+  <meta property="og:locale" content="en_US">
+
+  
+  <link rel="stylesheet" href="/public/font-awesome/css/font-awesome.min.css">
+  <link rel="stylesheet" href="/css/syntax.css">
+  <link rel="stylesheet" href="/css/site.css?v=3cd579e73f">
+
+  <link rel="icon" href="/assets/favicon.ico">
+  <link rel="apple-touch-icon" href="/public/img/avatar.jpg">
+
+  
+</head>
+
+<body class="is-page lang-en">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="site-name" href="/"><span class="brand-mark" aria-hidden="true">YH</span><span class="site-name-text">Yang Hao<span class="site-name-zh">杨豪</span></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/">CV</a>
+      <a class="active" href="/projects/">Projects</a>
+      <a href="/archives/">Blog</a>
+    </nav>
+    <div class="header-tools">
+      <button class="icon-btn theme-toggle" type="button" aria-label="Switch between light and dark theme" title="Switch between light and dark theme"><i class="fa fa-moon-o only-light" aria-hidden="true"></i><i class="fa fa-sun-o only-dark" aria-hidden="true"></i></button>
+      <a class="lang-switch" href="/zh/projects/qnn-runtime/" lang="zh" title="中文版">中文</a>
+      <a class="btn btn-sm header-cv" href="/files/YangHao_CV.pdf" title="Download CV (PDF)" aria-label="Download CV (PDF)"><i class="fa fa-download" aria-hidden="true"></i><span>PDF</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="container">
+<article class="project-page">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/">CV</a><span aria-hidden="true">/</span><a href="/projects/">Projects</a>
+  </nav>
+
+  <header class="pp-header">
+    <h1 class="pp-title">QNN runtime: backend extensions and model integration in the on-vehicle runtime</h1>
+    <p class="pp-summary">The company's on-vehicle inference runtime hides chip differences behind three unified interfaces (net, session, tensor), so the same model code runs on vehicle chips and in x86 simulation and replay. The runtime predates me and is maintained by several teams; my team and I extend its backends and bring production models in. This page covers three concrete pieces of work, namely moving a LiDAR detector into the runtime, tracing a latency regression, and adapting more than twenty models to the AXERA backend this year.</p>
+    <p class="pp-meta"><span><i class="fa fa-building-o" aria-hidden="true"></i> QCraft</span><span><i class="fa fa-calendar-o" aria-hidden="true"></i> 2022 – 2026</span><span><i class="fa fa-user-o" aria-hidden="true"></i> Backend extensions and model integration (contributor)</span>
+    </p>
+    <div class="pp-metrics">
+      <div class="pp-metric"><span class="metric-value">4 → 1</span><span class="metric-label">sub-models merged into one inside the runtime</span></div>
+      <div class="pp-metric"><span class="metric-value">79.5 → 51.3 ms</span><span class="metric-label">a latency regression traced and fixed (Orin)</span></div>
+      <div class="pp-metric"><span class="metric-value">20+</span><span class="metric-label">models adapted to the AXERA backend on mainline (2026)</span></div>
+    </div>
+    <ul class="tags" aria-label="Topics"><li>On-vehicle runtime</li><li>TensorRT plugins</li><li>LibTorch</li><li>Multi-chip backends</li><li>Model integration</li>
+    </ul>
+  </header>
+  <details class="toc" open>
+    <summary>On this page</summary>
+    <nav id="TableOfContents">
+  <ul>
+    <li><a href="#what-it-is">What the runtime is</a></li>
+    <li><a href="#who-did-what">Who did what</a></li>
+    <li><a href="#lidar-migration">Moving a LiDAR detector into the runtime</a></li>
+    <li><a href="#latency-regression">Tracing a latency regression</a></li>
+    <li><a href="#axera-backend">2026: adapting models to the AXERA backend</a></li>
+    <li><a href="#lessons">Lessons</a></li>
+  </ul>
+</nav>
+  </details>
+
+  <div class="pp-content">
+    <aside class="star-box" data-unit="2a" aria-label="Context / Challenge / Action / Result">
+      <p class="star-box-head"><span class="star-tag">Tech 2a</span>On-vehicle inference runtime: backend extensions and production model integration</p>
+      <p class="star-metric"><strong>4 → 1</strong>sub-models merged into the unified runtime · 2022 – 2026</p>
+      <dl class="star">
+        <div><dt>Context</dt><dd>The company's on-vehicle runtime hides chip differences behind one network / session / tensor interface, so one model codebase runs on several chips and in x86 simulation.</dd></div>
+        <div><dt>Challenge</dt><dd>New operators, new platforms and legacy models running outside the runtime all had to be brought behind that interface without giving up latency or accuracy.</dd></div>
+        <div><dt>Action</dt><dd><ul>
+            <li><strong>Migration</strong>: merged a LiDAR detector that ran outside the runtime as 4 sub-models into 1 model inside it, with a new scatter-max TensorRT plugin (CUDA) and new input types such as int32 in the runtime.</li>
+            <li><strong>Performance</strong>: traced and fixed a latency regression of that model on Orin (post-processing had been left inside the model); separately, sped up the LibTorch backend.</li>
+            <li><strong>New chip</strong>: in 2026, landed the new chip's backend adaptation for more than 20 models on mainline.</li>
+          </ul></dd></div>
+        <div class="star-r"><dt>Result</dt><dd>Latency was on par before and after the migration, and road tests showed no anomalies. The regression went from 79.5 ms back to 51.3 ms.</dd></div>
+      </dl>
+    </aside>
+    <h2 id="what-it-is">What the runtime is</h2>
+<p>QNN runtime is the framework that runs neural networks on the vehicle. It has three layers:</p>
+<figure class="figure" data-fig="st-runtime">
+  <div class="fig-scroll" title="Click to enlarge; click again or press Esc to restore"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 404" class="fig fig-st-runtime" role="img" aria-label="structure of the on-vehicle inference runtime and my team&#x27;s work in it"><title>structure of the on-vehicle inference runtime and my team&#x27;s work in it</title><defs><marker id="st-runtime-ah-faint" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.2 L9,5 L1,8.8 Z" fill="var(--f-faint,#8a94a3)"/></marker></defs><rect x="30.0" y="24.0" width="676.0" height="62.0" rx="12" fill="var(--f-blue-soft,#e3eefb)"/><text x="50.0" y="51.0" font-size="17.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">Model code: written once</text><text x="50.0" y="73.0" font-size="13.5" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">one config per platform for each model; the code does not fork per chip</text><path d="M368.0,88.0 L368.0,112.0" fill="none" stroke="var(--f-faint,#8a94a3)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#st-runtime-ah-faint)"/><text x="30.0" y="110.0" font-size="12" font-weight="700" fill="var(--f-faint,#8a94a3)" text-anchor="start" letter-spacing="0.9">UNIFIED INTERFACE</text><rect x="30.0" y="118.0" width="216.0" height="76.0" rx="10" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="46.0" y="146.0" font-size="17" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">Net</text><text x="46.0" y="168.0" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">built from config; picks the</text><text x="46.0" y="185.6" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">backend</text><rect x="260.0" y="118.0" width="216.0" height="76.0" rx="10" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="276.0" y="146.0" font-size="17" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">Session</text><text x="276.0" y="168.0" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">inference context; binds</text><text x="276.0" y="185.6" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">inputs and outputs</text><rect x="490.0" y="118.0" width="216.0" height="76.0" rx="10" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="506.0" y="146.0" font-size="17" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">Tensor</text><text x="506.0" y="168.0" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">shape, type, quantization</text><text x="506.0" y="185.6" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">scale</text><path d="M368.0,196.0 L368.0,220.0" fill="none" stroke="var(--f-faint,#8a94a3)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#st-runtime-ah-faint)"/><text x="30.0" y="218.0" font-size="12" font-weight="700" fill="var(--f-faint,#8a94a3)" text-anchor="start" letter-spacing="0.9">SWAPPABLE BACKENDS</text><rect x="30.0" y="226.0" width="331.0" height="96.0" rx="12" fill="var(--f-blue-soft,#e3eefb)"/><text x="46.0" y="253.0" font-size="15" font-weight="700" fill="var(--f-blue-ink,#174a87)" text-anchor="start">On-vehicle chips</text><rect x="46.0" y="275.0" width="66.8" height="30.0" rx="15.0" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="79.4" y="294.5" font-size="12.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="middle">Horizon</text><rect x="118.8" y="275.0" width="63.4" height="30.0" rx="15.0" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="150.5" y="294.5" font-size="12.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="middle">NVIDIA</text><rect x="188.2" y="275.0" width="87.1" height="30.0" rx="15.0" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="231.8" y="294.5" font-size="12.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="middle">Qualcomm</text><rect x="281.3" y="275.0" width="65.1" height="30.0" rx="15.0" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="313.9" y="294.5" font-size="12.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="middle">AXERA</text><rect x="375.0" y="226.0" width="331.0" height="96.0" rx="12" fill="var(--f-violet-soft,#ebe8fb)"/><text x="391.0" y="253.0" font-size="15" font-weight="700" fill="var(--f-violet-ink,#3d2fa0)" text-anchor="start">x86 simulation and replay</text><rect x="391.0" y="275.0" width="82.4" height="30.0" rx="15.0" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="432.2" y="294.5" font-size="12.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="middle">TensorRT</text><rect x="479.4" y="275.0" width="76.7" height="30.0" rx="15.0" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="517.8" y="294.5" font-size="12.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="middle">LibTorch</text><rect x="562.1" y="275.0" width="116.1" height="30.0" rx="15.0" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="620.2" y="294.5" font-size="12.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="middle">fixed-point sim</text><rect x="30.0" y="340.0" width="1140.0" height="44.0" rx="22" fill="var(--f-soft,#f3f6fa)"/><text x="600.0" y="367.0" font-size="13.0" font-weight="600" fill="var(--f-body,#2a3441)" text-anchor="middle">The runtime predates me and is maintained by several teams. The right-hand side is what my team and I do: backend extensions and model integration.</text><rect x="724.0" y="24.0" width="446.0" height="298.0" rx="14" fill="var(--f-orange-soft,#fdebe2)"/><text x="744.0" y="54.0" font-size="17.5" font-weight="700" fill="var(--f-orange-ink,#a8431a)" text-anchor="start">What my team and I do in it</text><circle cx="754.0" cy="79.0" r="11" fill="var(--f-orange,#eb6834)"/><text x="754.0" y="83.6" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">1</text><text x="774.0" y="84.0" font-size="14.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">Models on the new chip backend</text><text x="774.0" y="105.0" font-size="11.0" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">2026: 20+ models adapted to the AXERA backend, merged to mainline</text><circle cx="754.0" cy="127.0" r="11" fill="var(--f-orange,#eb6834)"/><text x="754.0" y="131.6" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">2</text><text x="774.0" y="132.0" font-size="14.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">Custom TensorRT operator</text><text x="774.0" y="153.0" font-size="12.5" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">a scatter-max plugin (CUDA) with unit tests</text><circle cx="754.0" cy="175.0" r="11" fill="var(--f-orange,#eb6834)"/><text x="754.0" y="179.6" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">3</text><text x="774.0" y="180.0" font-size="14.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">More input types</text><text x="774.0" y="201.0" font-size="12.5" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">int32 and other input types added to the runtime</text><circle cx="754.0" cy="223.0" r="11" fill="var(--f-orange,#eb6834)"/><text x="754.0" y="227.6" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">4</text><text x="774.0" y="228.0" font-size="14.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">Faster LibTorch backend</text><text x="774.0" y="249.0" font-size="12.5" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">speeds up inference in x86 simulation and replay</text><circle cx="754.0" cy="271.0" r="11" fill="var(--f-orange,#eb6834)"/><text x="754.0" y="275.6" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">5</text><text x="774.0" y="276.0" font-size="14.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">Legacy model migration</text><text x="774.0" y="297.0" font-size="11.5" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">a lidar detector that ran outside the runtime, merged and moved in</text></svg></div>
+</figure>
+<ul>
+<li><strong>Model code</strong> is written once. Each model has one config per platform; when a backend already supports the operators and input types a model needs, moving to another chip only changes the config.</li>
+<li><strong>Three unified interfaces</strong>: net, session and tensor. Model code talks only to these.</li>
+<li><strong>Backends</strong> are swappable: four chip families on the vehicle, and TensorRT, LibTorch and fixed-point simulation on x86.</li>
+</ul>
+<p>The direct benefit is that a problem found on the road can be replayed and debugged on x86 with the same model code, without going to the board each time.</p>
+<h2 id="who-did-what">Who did what</h2>
+<aside class="callout callout-caveat">Work on the runtime began in April 2022, before I joined. Its core and the chip backends are maintained by several teams. My team and I do backend extensions and model integration; the next three sections each describe one piece.</aside>
+<h2 id="lidar-migration">Moving a LiDAR detector into the runtime</h2>
+<p>At the end of 2022 the LiDAR detector still ran outside the runtime, as four sub-models chained together. That was a separate piece of inference code outside the runtime, maintained on its own.</p>
+<ul>
+<li><strong>Merge</strong>: the four sub-models were merged into one model, which was then moved into the runtime.</li>
+<li><strong>Missing operator</strong>: the model needs scatter-max (the maximum within each index group), for which TensorRT had no ready implementation at the time. I wrote a TensorRT plugin for it in CUDA.</li>
+<li><strong>Input types</strong>: the runtime gained new input types such as int32.</li>
+</ul>
+<aside class="callout callout-result">Latency was comparable before and after the migration, and road tests showed nothing abnormal.</aside>
+<h2 id="latency-regression">Tracing a latency regression</h2>
+<p>In March 2023 the model's latency on Orin went from 51.2 ms to 79.5 ms. Post-processing had been left inside the model, so work that belongs outside the model was being counted as inference. Moving it back out brought latency to 51.3 ms.</p>
+<p>Separately, I sped up inference on the LibTorch backend.</p>
+<h2 id="axera-backend">2026: adapting models to the AXERA backend</h2>
+<p>In 2026 the company moved its urban NOA stack to the AXERA platform. At the runtime level, each model needs a working config on the new backend and outputs that match the original platform. I landed the AXERA backend adaptation of more than twenty models on mainline.</p>
+<p>The AXERA platform has two conversion paths, quantized (QDQ) and FP16; in November the quantized versions of four Transformer models were merged to mainline. The program's plan, road tests and results are on <a href="/projects/axera-m95/">Urban NOA on a new chip (AXERA M97)</a>.</p>
+<h2 id="lessons">Lessons</h2>
+<ul>
+<li><strong>Move into the runtime first, optimize second.</strong> A model outside it is a separate piece of inference code that has to be maintained and debugged on its own.</li>
+<li><strong>Check a latency regression at the model boundary.</strong> Confirm which computation is being counted as inference before looking at individual operators.</li>
+<li><strong>State who did what.</strong> In a runtime many people maintain, saying which part is yours tells others whom to ask.</li>
+</ul>
+
+  </div>
+
+  <footer class="post-meta">
+    <nav class="post-nav" aria-label="More projects"><a href="/projects/qnn-web/">&larr; QNN Web, one-click model conversion for every chip</a><a href="/projects/axera-m95/">Urban NOA on a new chip (AXERA M97) &rarr;</a>
+    </nav>
+    <p class="back-links"><a href="/projects/">All projects</a> &middot; <a href="/">Back to CV</a></p>
+  </footer>
+</article>
+
+</main>
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span>&copy; 2026 Yang Hao (杨豪)</span>
+    <span class="footer-links">
+      <a href="mailto:howellyang@buaa.edu.cn" title="Email"><i class="fa fa-envelope" aria-hidden="true"></i> Email</a>
+      <a href="https://github.com/Howell-Yang" title="GitHub"><i class="fa fa-github" aria-hidden="true"></i> GitHub</a>
+    </span>
+  </div>
+</footer>
+<script src="/js/site.js?v=67200a6b88" defer></script>
+</body>
+</html>
+

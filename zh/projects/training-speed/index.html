@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <script>(function(){var d=document.documentElement;d.classList.add("js");var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}d.setAttribute("data-theme",t)})();</script>
+
+  <title>训练加速：先测量瓶颈在哪里，再决定做什么 · 杨豪</title>
+  <meta name="description" content="杨豪，轻舟智航模型量化与部署负责人：PTQ、QAT 与量化感知蒸馏，地平线、英伟达、高通与爱芯芯片上的端侧推理，机器学习基础设施。">
+  <meta name="author" content="杨豪">
+  <meta name="keywords" content="Yang Hao, 杨豪, model quantization, QAT, PTQ, QAD, model deployment, TensorRT, Horizon J6, autonomous driving, ML infrastructure, edge AI">
+
+  
+  <meta property="og:site_name" content="Yang Hao (杨豪)">
+  <meta property="og:title" content="训练加速：先测量瓶颈在哪里，再决定做什么 · 杨豪">
+  <meta property="og:description" content="杨豪，轻舟智航模型量化与部署负责人：PTQ、QAT 与量化感知蒸馏，地平线、英伟达、高通与爱芯芯片上的端侧推理，机器学习基础设施。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://www.howellyang.com/zh/projects/training-speed/">
+  <meta property="og:image" content="https://www.howellyang.com/public/img/avatar.jpg">
+  <meta name="twitter:card" content="summary">
+
+  <link rel="canonical" href="https://www.howellyang.com/zh/projects/training-speed/">
+  <link rel="alternate" hreflang="zh-CN" href="https://www.howellyang.com/zh/projects/training-speed/">
+  <link rel="alternate" hreflang="en" href="https://www.howellyang.com/projects/training-speed/">
+  <meta property="og:locale" content="zh_CN">
+
+  
+  <link rel="stylesheet" href="/public/font-awesome/css/font-awesome.min.css">
+  <link rel="stylesheet" href="/css/syntax.css">
+  <link rel="stylesheet" href="/css/site.css?v=3cd579e73f">
+
+  <link rel="icon" href="/assets/favicon.ico">
+  <link rel="apple-touch-icon" href="/public/img/avatar.jpg">
+
+  
+</head>
+
+<body class="is-page lang-zh">
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="site-name" href="/zh/"><span class="brand-mark" aria-hidden="true">YH</span><span class="site-name-text">杨豪<span class="site-name-zh">Yang Hao</span></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/zh/">简历</a>
+      <a class="active" href="/zh/projects/">项目</a>
+      <a href="/archives/">博客</a>
+    </nav>
+    <div class="header-tools">
+      <button class="icon-btn theme-toggle" type="button" aria-label="切换浅色 / 深色主题" title="切换浅色 / 深色主题"><i class="fa fa-moon-o only-light" aria-hidden="true"></i><i class="fa fa-sun-o only-dark" aria-hidden="true"></i></button>
+      <a class="lang-switch" href="/projects/training-speed/" lang="en" title="English version">EN</a>
+      <a class="btn btn-sm header-cv" href="/files/YangHao_CV_zh.pdf" title="下载简历 PDF" aria-label="下载简历 PDF"><i class="fa fa-download" aria-hidden="true"></i><span>PDF</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="container">
+<article class="project-page">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/zh/">简历</a><span aria-hidden="true">/</span><a href="/zh/projects/">项目</a>
+  </nav>
+
+  <header class="pp-header">
+    <h1 class="pp-title">训练加速：先测量瓶颈在哪里，再决定做什么</h1>
+    <p class="pp-summary">训练这条线上我做过两次测量。2022 年分析多卡训练的通信，发现记在通信上的时间有很大一部分是在等最慢的那张卡，压缩梯度只快约 3%。2024 年把泊车 Occupancy 模型迁到 Torch 2.x，单卡每步耗时减少 54%，但在 24 卡上降幅不到 20%。2026 年我把训练耗时列为团队专项，目前在进行中。</p>
+    <p class="pp-meta"><span><i class="fa fa-building-o" aria-hidden="true"></i> 轻舟智航</span><span><i class="fa fa-calendar-o" aria-hidden="true"></i> 2022 – 2026</span><span><i class="fa fa-user-o" aria-hidden="true"></i> 实验与迁移（本人）；2026 年专项（团队）</span>
+    </p>
+    <div class="pp-metrics">
+      <div class="pp-metric"><span class="metric-value">−54%</span><span class="metric-label">单卡每步耗时（V100、batch 16、AMP，Torch 2.x 加 compile）</span></div>
+      <div class="pp-metric"><span class="metric-value">&lt;20%</span><span class="metric-label">同一模型在 24 卡上每步耗时的降幅</span></div>
+      <div class="pp-metric"><span class="metric-value">≈3%</span><span class="metric-label">fp16 梯度压缩带来的提速（2022）</span></div>
+    </div>
+    <ul class="tags" aria-label="Topics"><li>训练加速</li><li>多卡训练</li><li>梯度压缩</li><li>Torch 2.x</li><li>性能测量</li>
+    </ul>
+  </header>
+  <details class="toc" open>
+    <summary>本页目录</summary>
+    <nav id="TableOfContents">
+  <ul>
+    <li><a href="#overview">三个阶段</a></li>
+    <li><a href="#comm-2022">2022 年：多卡训练里，通信到底占多少</a></li>
+    <li><a href="#torch2-2024">2024 年：把泊车 Occupancy 迁到 Torch 2.x</a></li>
+    <li><a href="#campaign-2026">2026 年：团队专项</a></li>
+    <li><a href="#lessons">经验</a></li>
+  </ul>
+</nav>
+  </details>
+
+  <div class="pp-content">
+    <h2 id="overview">三个阶段</h2>
+<figure class="figure" data-fig="st-training">
+  <div class="fig-scroll" title="点击放大，再点一次或按 Esc 还原"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 414" class="fig fig-st-training" role="img" aria-label="training framework and speed: measure first, then decide"><title>training framework and speed: measure first, then decide</title><rect x="30.0" y="22.0" width="366.0" height="300.0" rx="12" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="48.0" y="53.0" font-size="17" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">2022 · 多卡训练的通信分析</text><text x="50.0" y="106.0" font-size="30" font-weight="700" fill="var(--f-blue-ink,#174a87)" text-anchor="start">8–10%</text><text x="176.0" y="90.0" font-size="13" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">本次测量中通信占训练耗时的比</text><text x="176.0" y="108.2" font-size="13" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">例；更大的任务上是 22–30%</text><text x="50.0" y="166.0" font-size="30" font-weight="700" fill="var(--f-blue-ink,#174a87)" text-anchor="start">约 3%</text><text x="176.0" y="150.0" font-size="13" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">fp16 梯度压缩带来的收益；</text><text x="176.0" y="168.2" font-size="13" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">PowerSGD 反而更慢</text><rect x="46.0" y="198.0" width="334.0" height="56.0" rx="10" fill="var(--f-soft,#f3f6fa)"/><text x="213.0" y="230.9" font-size="13.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="middle">瓶颈是等最慢的节点，不是传输的数据量</text><text x="50.0" y="290.0" font-size="12.5" font-weight="700" fill="var(--f-faint,#8a94a3)" text-anchor="start">结论</text><rect x="96.0" y="274.2" width="149.2" height="23.5" rx="11.75" fill="var(--f-amber-soft,#fef3d6)"/><text x="170.6" y="290.9" font-size="13.5" font-weight="600" fill="var(--f-amber-ink,#7a5600)" text-anchor="middle">压缩通信的收益有限</text><rect x="412.0" y="22.0" width="380.0" height="300.0" rx="12" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="430.0" y="53.0" font-size="16.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">2024 · 泊车 Occupancy 迁到 Torch 2.x</text><text x="432.0" y="80.0" font-size="12.5" font-weight="600" fill="var(--f-faint,#8a94a3)" text-anchor="start">每次迭代耗时 · 单卡 V100 · batch 16 · AMP</text><text x="432.0" y="118.0" font-size="13.5" font-weight="600" fill="var(--f-body,#2a3441)" text-anchor="start">Torch 1.x</text><rect x="516.0" y="102.0" width="180.0" height="24.0" rx="5" fill="var(--f-faint,#8a94a3)"/><text x="706.0" y="120.0" font-size="15" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">1.559 s</text><text x="432.0" y="156.0" font-size="13.5" font-weight="600" fill="var(--f-body,#2a3441)" text-anchor="start">Torch 2.x</text><rect x="516.0" y="140.0" width="92.6" height="24.0" rx="5" fill="var(--f-blue,#2a78d6)"/><text x="618.6" y="158.0" font-size="15" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">0.802 s</text><text x="432.0" y="194.0" font-size="13.5" font-weight="600" fill="var(--f-body,#2a3441)" text-anchor="start">加编译</text><rect x="516.0" y="178.0" width="82.4" height="24.0" rx="5" fill="var(--f-orange,#eb6834)"/><text x="608.4" y="196.0" font-size="15" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">0.714 s</text><line x1="432.0" y1="222.0" x2="772.0" y2="222.0" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2" stroke-linecap="round"/><text x="432.0" y="254.0" font-size="26" font-weight="700" fill="var(--f-orange-ink,#a8431a)" text-anchor="start">−54%</text><text x="522.0" y="251.0" font-size="13.5" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">单卡，迁移前后</text><text x="432.0" y="292.0" font-size="26" font-weight="700" fill="var(--f-amber-ink,#7a5600)" text-anchor="start">&lt;20%</text><text x="522.0" y="289.0" font-size="13.5" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">24 卡上的降幅：单卡收益不能外推</text><rect x="808.0" y="22.0" width="362.0" height="300.0" rx="12" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="826.0" y="53.0" font-size="17" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">2026 · 团队专项：训练耗时优化</text><rect x="828.0" y="72.5" width="158.4" height="23.0" rx="11.5" fill="var(--f-amber-soft,#fef3d6)"/><text x="907.2" y="88.7" font-size="13" font-weight="600" fill="var(--f-amber-ink,#7a5600)" text-anchor="middle">进行中，结果尚未汇总</text><circle cx="838.0" cy="121.0" r="11" fill="var(--f-orange,#eb6834)"/><text x="838.0" y="125.6" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">1</text><text x="858.0" y="126.0" font-size="15" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">由我发起</text><text x="858.0" y="148.0" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">把训练耗时列为团队的专项工作</text><circle cx="838.0" cy="181.0" r="11" fill="var(--f-orange,#eb6834)"/><text x="838.0" y="185.6" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">2</text><text x="858.0" y="186.0" font-size="15" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">分派给三名成员</text><text x="858.0" y="208.0" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">每人负责一部分训练任务</text><circle cx="838.0" cy="241.0" r="11" fill="var(--f-orange,#eb6834)"/><text x="838.0" y="245.6" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">3</text><text x="858.0" y="246.0" font-size="15" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">backbone 预训练周会</text><text x="858.0" y="268.0" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">由我组织，跟进预训练进展</text><rect x="30.0" y="336.0" width="1140.0" height="58.0" rx="14" fill="var(--f-soft,#f3f6fa)"/><text x="54.0" y="360.0" font-size="12.5" font-weight="700" fill="var(--f-orange-ink,#a8431a)" text-anchor="start">归属</text><text x="54.0" y="380.0" font-size="13.5" font-weight="500" fill="var(--f-body,#2a3441)" text-anchor="start">训练框架整体迁到 Torch 2.x 由同事在 2023 年完成；我做的是 2022 年的通信分析、2024 年 BEV 检测的量化链路适配和泊车 Occupancy 的浮点迁移。</text></svg></div>
+</figure>
+<p>训练成本主要是 GPU 时间。要缩短训练，先得知道时间花在哪里。下面按时间顺序讲三段：2022 年的通信分析、2024 年的 Torch 2.x 迁移、2026 年的团队专项。</p>
+<h2 id="comm-2022">2022 年：多卡训练里，通信到底占多少</h2>
+<p>当时的想法是：模型越来越大，多机多卡训练时梯度同步会成为瓶颈，压缩梯度可以省时间。动手之前我先用 profiler 量了通信的占比。</p>
+<table>
+<thead><tr><th>实验</th><th>每步通信耗时</th><th>占每步耗时</th></tr></thead>
+<tbody>
+<tr><td>小模型，16 卡</td><td>约 93 ms</td><td>约 9.8%</td></tr>
+<tr><td>大模型，16 卡</td><td>约 106 ms</td><td>约 8.4%</td></tr>
+<tr><td>更大的 BEV 模型训练任务</td><td>—</td><td>约 22%</td></tr>
+<tr><td>大模型，32 卡（开着 INT8 压缩的一组实验）</td><td>—</td><td>约 30%</td></tr>
+</tbody>
+</table>
+<p>表里的通信耗时只算没有和计算重叠的部分。接着试了三种压缩方法：</p>
+<table>
+<thead><tr><th>方法</th><th>速度</th><th>精度</th></tr></thead>
+<tbody>
+<tr><td>fp16 梯度压缩</td><td>每步 1.369 s → 1.330 s，约快 3%</td><td>各项 F1 的变化约在 1 个点以内（最大的一项上升 1.2 个点）</td></tr>
+<tr><td>PowerSGD（低秩压缩）</td><td>每步 1.369 s → 1.423 s，反而更慢：另一组测量里传输量降到约 20%，但压缩本身的计算和显存分配拖住了流程</td><td>各项 F1 都下降，最多的一项降 4.3 个点</td></tr>
+<tr><td>把传输量压到 1 bit（只为验证）</td><td>通信耗时仍然很高</td><td>—</td></tr>
+</tbody>
+</table>
+<p>传输量降到 1 bit，通信耗时还是很高。这说明，至少在这组实验里，时间主要不是花在传数据上。我把每张卡上通信过程的起止时间画出来对比，原因就清楚了：算得快的卡要等最慢的那张卡算完，才能开始同步，这段等待被记成了通信耗时。卡数越多，等待越长；压缩传输量之后，等待成了通信耗时的主要部分。</p>
+<p>顺带还发现一处浪费：训练框架为了在日志里打印各卡平均的损失，每步都多做一轮卡间同步。在一次统计里，5 步共 65 次同步，其中 30 次是为了打日志；去掉这一轮，同步次数能少近一半。</p>
+<aside class="callout callout-caveat">这项工作当时的结论是：梯度压缩只在带宽低、模型大的场景才有收益，我们的训练不属于这种情况。它停在了分析和实验阶段。降低同步频率的方案（梯度累积、局部更新）也试过，局部更新在不调整学习率时精度会下降。</aside>
+<h2 id="torch2-2024">2024 年：把泊车 Occupancy 迁到 Torch 2.x</h2>
+<p>训练框架整体迁到 Torch 2.x 是同事在 2023 年完成的。我做了两件事：2024 年 1 月，BEV 检测模型的量化链路适配；2024 年 6 到 7 月，泊车 Occupancy 模型的浮点训练迁移。下面讲后一件。</p>
+<h3 id="torch2-align">先对齐，再比速度</h3>
+<ul>
+<li><strong>前向</strong>：直接喂相同输入时，新旧框架的损失可以对齐；带上前处理并固定数据增强的随机数后，整体损失相差约 1e-4。</li>
+<li><strong>反向</strong>：单步的差异约 1e-7，会逐步累积，做不到逐位一致；跑 100 步，损失的走势一致。</li>
+<li><strong>评测</strong>：同一份权重，训练中评测和离线评测的结果一度不一致，原因是评测器的一部分状态在评测结束后没有重置。修正后，小数据集上的指标与旧框架基本持平。</li>
+<li><strong>全量数据</strong>：多数指标上升，但 BEV 的分割 mIoU 有明显下降，freespace 基本持平。两边的训练轮数不同（旧框架 23 轮、新框架 36 轮），这些差异不能都算在迁移上。</li>
+</ul>
+<h3 id="torch2-single">单卡耗时</h3>
+<table>
+<thead><tr><th>配置（单卡 V100）</th><th>Torch 1.x</th><th>Torch 2.x</th><th>Torch 2.x 加 compile</th></tr></thead>
+<tbody>
+<tr><td>batch 8，不开 AMP</td><td>1.360 s</td><td>0.828 s</td><td>0.829 s</td></tr>
+<tr><td>batch 8，AMP</td><td>1.124 s</td><td>0.564 s</td><td>0.502 s</td></tr>
+<tr><td>batch 16，AMP</td><td>1.559 s</td><td>0.802 s</td><td>0.714 s</td></tr>
+<tr><td>batch 18，AMP</td><td>1.837 s</td><td>—</td><td>0.835 s</td></tr>
+</tbody>
+</table>
+<p>表中是每步耗时。batch 16 加 AMP 时，每步耗时由 1.559 s 降到 0.714 s，减少 54%。算上训练开始时的开销和评测，当时估计整轮训练能省约 40%。</p>
+<h3 id="torch2-multi">多卡耗时</h3>
+<p>实际训练用的是多卡。同一个模型、每张卡 batch 18，每步耗时随卡数这样变化（Torch 2.x）：</p>
+<table>
+<thead><tr><th>卡数</th><th>1</th><th>2</th><th>4</th><th>8</th><th>16</th><th>24</th><th>112</th></tr></thead>
+<tbody>
+<tr><td>每步耗时</td><td>0.84 s</td><td>0.88 s</td><td>1.18 s</td><td>2.0–2.2 s</td><td>2.14 s</td><td>2.10 s</td><td>2.33 s</td></tr>
+</tbody>
+</table>
+<p>从 1 卡到 8 卡，每步耗时涨了一倍多，之后基本不变。Torch 1.x 在 24 卡上是 2.528 s，所以 24 卡训练每步耗时只减少 5% 到 17%（两次测量分别是 2.39 s 和 2.10 s）。单卡上的 54% 没有带到多卡上。</p>
+<aside class="callout callout-caveat">卡数增加后每步耗时上升，也就是扩展效率下降。原因当时只有猜测：卡数增加后 CPU 压力变大，拖慢了前向。这个猜测没有验证。另外，这次迁移的记录里没有 PTQ 和 QAT 对齐的结果。</aside>
+<h2 id="campaign-2026">2026 年：团队专项</h2>
+<p>2026 年 9 月，我把训练耗时列为团队专项，分派给三名成员。目前还在进行中，没有可以写在这里的结果。我同时组织 backbone 预训练的周会。</p>
+<h2 id="lessons">经验</h2>
+<ul>
+<li><strong>先测量，再动手。</strong>通信压缩看起来合理，量过之后发现瓶颈不在传输量。</li>
+<li><strong>单卡的数字不能外推到多卡。</strong>单卡每步耗时少了一半多，24 卡上只少了不到两成。</li>
+<li><strong>负面结论也要写下来。</strong>“这条路不值得走”同样能省下后来人的时间。</li>
+</ul>
+
+  </div>
+
+  <footer class="post-meta">
+    <nav class="post-nav" aria-label="更多项目"><a href="/zh/projects/team-management/">&larr; 带团队：定优先级、定介入时机，把责任交给模型负责人</a><a href="/zh/projects/tensorrt-int8/">云端 GPU 模型的 TensorRT INT8 与 onnx2trt &rarr;</a>
+    </nav>
+    <p class="back-links"><a href="/zh/projects/">全部项目</a> &middot; <a href="/zh/">返回简历</a></p>
+  </footer>
+</article>
+
+</main>
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span>&copy; 2026 杨豪 (Yang Hao)</span>
+    <span class="footer-links">
+      <a href="mailto:howellyang@buaa.edu.cn" title="Email"><i class="fa fa-envelope" aria-hidden="true"></i> 邮箱</a>
+      <a href="https://github.com/Howell-Yang" title="GitHub"><i class="fa fa-github" aria-hidden="true"></i> GitHub</a>
+    </span>
+  </div>
+</footer>
+<script src="/js/site.js?v=67200a6b88" defer></script>
+</body>
+</html>
+

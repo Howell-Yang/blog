@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <script>(function(){var d=document.documentElement;d.classList.add("js");var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}d.setAttribute("data-theme",t)})();</script>
+
+  <title>Running the team: priorities, when to step in, and handing models to their owners · Yang Hao</title>
+  <meta name="description" content="Yang Hao (杨豪): model quantization and deployment lead for autonomous driving at QCraft. PTQ, QAT and quantization-aware distillation; on-device inference on Horizon, NVIDIA, Qualcomm and AXERA chips; ML infrastructure.">
+  <meta name="author" content="Yang Hao">
+  <meta name="keywords" content="Yang Hao, 杨豪, model quantization, QAT, PTQ, QAD, model deployment, TensorRT, Horizon J6, autonomous driving, ML infrastructure, edge AI">
+
+  
+  <meta property="og:site_name" content="Yang Hao (杨豪)">
+  <meta property="og:title" content="Running the team: priorities, when to step in, and handing models to their owners · Yang Hao">
+  <meta property="og:description" content="Yang Hao (杨豪): model quantization and deployment lead for autonomous driving at QCraft. PTQ, QAT and quantization-aware distillation; on-device inference on Horizon, NVIDIA, Qualcomm and AXERA chips; ML infrastructure.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://www.howellyang.com/projects/team-management/">
+  <meta property="og:image" content="https://www.howellyang.com/public/img/avatar.jpg">
+  <meta name="twitter:card" content="summary">
+
+  <link rel="canonical" href="https://www.howellyang.com/projects/team-management/">
+  <link rel="alternate" hreflang="en" href="https://www.howellyang.com/projects/team-management/">
+  <link rel="alternate" hreflang="zh-CN" href="https://www.howellyang.com/zh/projects/team-management/">
+  <meta property="og:locale" content="en_US">
+
+  
+  <link rel="stylesheet" href="/public/font-awesome/css/font-awesome.min.css">
+  <link rel="stylesheet" href="/css/syntax.css">
+  <link rel="stylesheet" href="/css/site.css?v=3cd579e73f">
+
+  <link rel="icon" href="/assets/favicon.ico">
+  <link rel="apple-touch-icon" href="/public/img/avatar.jpg">
+
+  
+</head>
+
+<body class="is-page lang-en">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="site-name" href="/"><span class="brand-mark" aria-hidden="true">YH</span><span class="site-name-text">Yang Hao<span class="site-name-zh">杨豪</span></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/">CV</a>
+      <a class="active" href="/projects/">Projects</a>
+      <a href="/archives/">Blog</a>
+    </nav>
+    <div class="header-tools">
+      <button class="icon-btn theme-toggle" type="button" aria-label="Switch between light and dark theme" title="Switch between light and dark theme"><i class="fa fa-moon-o only-light" aria-hidden="true"></i><i class="fa fa-sun-o only-dark" aria-hidden="true"></i></button>
+      <a class="lang-switch" href="/zh/projects/team-management/" lang="zh" title="中文版">中文</a>
+      <a class="btn btn-sm header-cv" href="/files/YangHao_CV.pdf" title="Download CV (PDF)" aria-label="Download CV (PDF)"><i class="fa fa-download" aria-hidden="true"></i><span>PDF</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="container">
+<article class="project-page">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/">CV</a><span aria-hidden="true">/</span><a href="/projects/">Projects</a>
+  </nav>
+
+  <header class="pp-header">
+    <h1 class="pp-title">Running the team: priorities, when to step in, and handing models to their owners</h1>
+    <p class="pp-summary">I lead the quantization and deployment team. Running it, I mainly do two things, which are setting priorities and deciding when to step in myself. This page covers how work is assigned, what keeps it moving day to day, how the quantization-owner scheme went from one quantization owner per model to model owners doing routine quantization themselves, and two decisions made in 2026.</p>
+    <p class="pp-meta"><span><i class="fa fa-building-o" aria-hidden="true"></i> QCraft</span><span><i class="fa fa-calendar-o" aria-hidden="true"></i> Current role</span><span><i class="fa fa-user-o" aria-hidden="true"></i> Head of the quantization and deployment team</span>
+    </p>
+    <div class="pp-metrics">
+      <div class="pp-metric"><span class="metric-value">Urgency × difficulty</span><span class="metric-label">the two axes for assigning work</span></div>
+      <div class="pp-metric"><span class="metric-value">Owner + backup</span><span class="metric-label">named per model in the responsibility table</span></div>
+      <div class="pp-metric"><span class="metric-value">2</span><span class="metric-label">decisions in 2026 (routine quantization back to model owners; training time as a team campaign)</span></div>
+    </div>
+    <ul class="tags" aria-label="Topics"><li>Team management</li><li>Prioritization</li><li>Quantization-owner scheme</li><li>Process automation</li><li>Growing engineers</li>
+    </ul>
+  </header>
+  <details class="toc" open>
+    <summary>On this page</summary>
+    <nav id="TableOfContents">
+  <ul>
+    <li><a href="#scope">What the team owns</a></li>
+    <li><a href="#assigning">How work is assigned</a></li>
+    <li><a href="#cadence">What keeps work moving</a></li>
+    <li><a href="#owner-scheme">The quantization-owner scheme: from a dedicated owner to self-service</a></li>
+    <li><a href="#decisions-2026">Two decisions in 2026</a></li>
+    <li><a href="#lessons">Lessons</a></li>
+  </ul>
+</nav>
+  </details>
+
+  <div class="pp-content">
+    <aside class="star-box is-mgmt" data-unit="M2" aria-label="Context / Challenge / Action / Result">
+      <p class="star-box-head"><span class="star-tag">Mgmt 2</span>People management: head of quantization and deployment</p>
+      <p class="star-metric"><strong>Owner + backup</strong>: named per model in the responsibility table · current role</p>
+      <dl class="star">
+        <div><dt>Context</dt><dd>The team owns quantization, model conversion and parity checks, and also works on training optimization and backbone pretraining.</dd></div>
+        <div><dt>Challenge</dt><dd>Several production programs in parallel, a release about every two weeks: the team must deliver steadily while its engineers grow into owning an area.</dd></div>
+        <div><dt>Action</dt><dd><ul>
+            <li><strong>Allocation</strong>: work ranked by urgency × difficulty; a table that names a quantization owner and a backup per model; one area per engineer.</li>
+            <li><strong>Growth</strong>: my own hands on critical points, stretch tasks for senior engineers, monthly sessions and a knowledge base.</li>
+            <li><strong>Leverage</strong>: a Feishu bot with agent skills adapts new model features for quantization, so model owners can release on their own.</li>
+          </ul></dd></div>
+        <div class="star-r"><dt>Result</dt><dd>Model owners have started running routine quantization releases themselves, and several engineers have grown into owning an area.</dd></div>
+      </dl>
+    </aside>
+    <h2 id="scope">What the team owns</h2>
+<p>The team owns three stages: quantization, model conversion and parity checks. The on-vehicle runtime is shared by several teams, and we contribute backend extensions and model integration. The team also works on training optimization and backbone pretraining.</p>
+<h2 id="assigning">How work is assigned</h2>
+<p>When several tasks compete for the same people, I rank them on two axes: urgency and technical difficulty.</p>
+<figure class="figure" data-fig="st-people">
+  <div class="fig-scroll" title="Click to enlarge; click again or press Esc to restore"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 404" class="fig fig-st-people" role="img" aria-label="how the team lead trades off work and hands over responsibility"><title>how the team lead trades off work and hands over responsibility</title><defs><marker id="st-people-ah-faint" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.2 L9,5 L1,8.8 Z" fill="var(--f-faint,#8a94a3)"/></marker></defs><rect x="30.0" y="22.0" width="392.0" height="268.0" rx="12" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="48.0" y="53.0" font-size="17" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">Trade-offs: urgency × difficulty</text><rect x="48.0" y="74.0" width="172.0" height="94.0" rx="10" fill="var(--f-orange-soft,#fdebe2)"/><text x="62.0" y="102.0" font-size="14.5" font-weight="700" fill="var(--f-orange-ink,#a8431a)" text-anchor="start">urgent · hard</text><text x="62.0" y="126.0" font-size="13" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">I step in myself at the</text><text x="62.0" y="144.2" font-size="13" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">key points</text><rect x="232.0" y="74.0" width="172.0" height="94.0" rx="10" fill="var(--f-blue-soft,#e3eefb)"/><text x="246.0" y="102.0" font-size="14.5" font-weight="700" fill="var(--f-blue-ink,#174a87)" text-anchor="start">not urgent · hard</text><text x="246.0" y="126.0" font-size="13" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">a growth task for</text><text x="246.0" y="144.2" font-size="13" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">senior engineers</text><rect x="48.0" y="178.0" width="172.0" height="94.0" rx="10" fill="var(--f-soft,#f3f6fa)"/><text x="62.0" y="206.0" font-size="14.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">urgent · routine</text><text x="62.0" y="230.0" font-size="13" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">handled by the owner</text><text x="62.0" y="248.2" font-size="13" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">or the backup</text><rect x="232.0" y="178.0" width="172.0" height="94.0" rx="10" fill="var(--f-soft,#f3f6fa)"/><text x="246.0" y="206.0" font-size="14.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">not urgent · routine</text><text x="246.0" y="230.0" font-size="13" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">handed to automation</text><text x="246.0" y="248.2" font-size="13" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">and agents</text><rect x="438.0" y="22.0" width="364.0" height="268.0" rx="12" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="456.0" y="53.0" font-size="17" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">Cadence: from goals to each day</text><rect x="454.0" y="76.0" width="104.0" height="31.0" rx="8" fill="var(--f-blue-soft,#e3eefb)"/><text x="506.0" y="97.0" font-size="11.5" font-weight="700" fill="var(--f-blue-ink,#174a87)" text-anchor="middle">Quarterly goals</text><text x="570.0" y="97.0" font-size="13.5" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">what ships this quarter</text><path d="M506.0,108.0 L506.0,116.0" fill="none" stroke="var(--f-faint,#8a94a3)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#st-people-ah-faint)"/><rect x="454.0" y="117.0" width="104.0" height="31.0" rx="8" fill="var(--f-blue-soft,#e3eefb)"/><text x="506.0" y="138.0" font-size="13.5" font-weight="700" fill="var(--f-blue-ink,#174a87)" text-anchor="middle">P0 list</text><text x="570.0" y="138.0" font-size="13.0" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">what wins when resources clash</text><path d="M506.0,149.0 L506.0,157.0" fill="none" stroke="var(--f-faint,#8a94a3)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#st-people-ah-faint)"/><rect x="454.0" y="158.0" width="104.0" height="31.0" rx="8" fill="var(--f-blue-soft,#e3eefb)"/><text x="506.0" y="179.0" font-size="13.5" font-weight="700" fill="var(--f-blue-ink,#174a87)" text-anchor="middle">Assignment</text><text x="570.0" y="179.0" font-size="13.5" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">one owner per task</text><path d="M506.0,190.0 L506.0,198.0" fill="none" stroke="var(--f-faint,#8a94a3)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#st-people-ah-faint)"/><rect x="454.0" y="199.0" width="104.0" height="31.0" rx="8" fill="var(--f-blue-soft,#e3eefb)"/><text x="506.0" y="220.0" font-size="13.5" font-weight="700" fill="var(--f-blue-ink,#174a87)" text-anchor="middle">Daily notes</text><text x="570.0" y="220.0" font-size="13.5" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">progress and blockers, same day</text><path d="M506.0,231.0 L506.0,239.0" fill="none" stroke="var(--f-faint,#8a94a3)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#st-people-ah-faint)"/><rect x="454.0" y="240.0" width="104.0" height="31.0" rx="8" fill="var(--f-blue-soft,#e3eefb)"/><text x="506.0" y="261.0" font-size="13.5" font-weight="700" fill="var(--f-blue-ink,#174a87)" text-anchor="middle">One-on-ones</text><text x="570.0" y="261.0" font-size="13.5" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">growth and feedback</text><rect x="818.0" y="22.0" width="352.0" height="268.0" rx="12" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="836.0" y="53.0" font-size="15.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">Leverage: making hand-over possible</text><circle cx="848.0" cy="87.0" r="11" fill="var(--f-orange,#eb6834)"/><text x="848.0" y="91.6" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">1</text><text x="868.0" y="92.0" font-size="15" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">Owners and backups</text><text x="868.0" y="115.0" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">who is in charge and who covers, per model</text><circle cx="848.0" cy="147.2" r="11" fill="var(--f-orange,#eb6834)"/><text x="848.0" y="151.8" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">2</text><text x="868.0" y="152.2" font-size="15" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">Knowledge base, monthly talks</text><text x="868.0" y="175.2" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">methods written down and easy to find</text><circle cx="848.0" cy="207.4" r="11" fill="var(--f-orange,#eb6834)"/><text x="848.0" y="212.0" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">3</text><text x="868.0" y="212.4" font-size="15" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">Self-service for model owners</text><text x="868.0" y="235.4" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">bots and agent skills do routine work</text><rect x="30.0" y="304.0" width="1140.0" height="82.0" rx="14" fill="var(--f-orange-soft,#fdebe2)"/><text x="54.0" y="334.0" font-size="14" font-weight="700" fill="var(--f-orange-ink,#a8431a)" text-anchor="start">Two decisions in 2026</text><circle cx="64.0" cy="359.0" r="10" fill="var(--f-orange,#eb6834)"/><text x="64.0" y="363.1" font-size="11.5" font-weight="700" fill="#ffffff" text-anchor="middle">1</text><text x="82.0" y="364.0" font-size="11.0" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="start">Routine quantization back to model owners; quantization owners take the big changes</text><circle cx="630.0" cy="359.0" r="10" fill="var(--f-orange,#eb6834)"/><text x="630.0" y="363.1" font-size="11.5" font-weight="700" fill="#ffffff" text-anchor="middle">2</text><text x="648.0" y="364.0" font-size="13.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="start">Training time made a team campaign for three engineers (section 11)</text></svg></div>
+</figure>
+<ul>
+<li><strong>Urgent and hard</strong>: the critical points. I do these myself.</li>
+<li><strong>Hard but not urgent</strong>: given to senior engineers as growth tasks.</li>
+<li><strong>Routine</strong>: the quantization owner and the backup, or automation where it can be automated.</li>
+</ul>
+<h2 id="cadence">What keeps work moving</h2>
+<ul>
+<li><strong>Quarterly goals and a P0 list</strong>: what must ship this quarter is fixed first; the rest queues behind it.</li>
+<li><strong>Task assignment and daily notes</strong>: every task has a named owner, and progress goes into the daily note.</li>
+<li><strong>One-on-ones</strong>: for blockers and growth.</li>
+<li><strong>A knowledge base and monthly sessions</strong>: methods are written down so new members and model owners can follow them.</li>
+</ul>
+<h2 id="owner-scheme">The quantization-owner scheme: from a dedicated owner to self-service</h2>
+<p>Early in mass production the quantization toolchain was immature and model teams knew little about quantization. Each model then had one quantization owner, who built the quantization flow for that model and handled every release.</p>
+<p>After several production programs the tools and the flow settled, while the number of programs and chip platforms kept growing. Having quantization owners do every routine release no longer scaled. So I had the team reorganize the work into three parts:</p>
+<ul>
+<li><strong>Toolchain</strong>: the code for all three methods (PTQ, AutoQuant and QAT) is on mainline and kept working.</li>
+<li><strong>Documents</strong>: common schemes and tuning experience are written down, so a model engineer can follow them, with or without the help of an AI assistant.</li>
+<li><strong>Release flow</strong>: routine releases and simple structural changes are done by the model owner following the flow. Major structural changes, and accuracy drops the routine flow cannot fix, go back to the quantization owner.</li>
+</ul>
+<p>Two agreements go with it:</p>
+<ul>
+<li><strong>Notice</strong>: one week ahead for a large model change, three days for a small one.</li>
+<li><strong>Cheapest method first</strong>: PTQ (one GPU), then AutoQuant (one GPU), and only then QAT (several GPUs), in order of rising cost.</li>
+</ul>
+<aside class="callout callout-result">The flow is in use on several production models. Handing routine releases to model owners proceeds model by model, and some models have already been taken over by their owners.</aside>
+<h2 id="decisions-2026">Two decisions in 2026</h2>
+<ul>
+<li><strong>Routine quantization back to model owners.</strong> This is the flow in the previous section. Quantization owners keep their time for quantization flows on new platforms and for the hard problems.</li>
+<li><strong>Training time as a team campaign.</strong> Started in September and assigned to three engineers; it is still in progress. The background and the earlier measurements are on <a href="/projects/training-speed/">Training speed</a>.</li>
+</ul>
+<h2 id="lessons">Lessons</h2>
+<ul>
+<li><strong>Responsibility has to be transferable.</strong> It takes the table, the documents and the self-service flow together for a handover not to depend on one person.</li>
+<li><strong>My own time goes to what is urgent and hard.</strong> The rest is either someone's chance to grow or something to automate.</li>
+<li><strong>Settle the flow before offering self-service.</strong> If the tools are unstable, asking model owners to do it themselves only sends the problems back.</li>
+</ul>
+
+  </div>
+
+  <footer class="post-meta">
+    <nav class="post-nav" aria-label="More projects"><a href="/projects/axera-m95/">&larr; Urban NOA on a new chip (AXERA M97)</a><a href="/projects/training-speed/">Training speed: measure where the bottleneck is, then decide what to do &rarr;</a>
+    </nav>
+    <p class="back-links"><a href="/projects/">All projects</a> &middot; <a href="/">Back to CV</a></p>
+  </footer>
+</article>
+
+</main>
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span>&copy; 2026 Yang Hao (杨豪)</span>
+    <span class="footer-links">
+      <a href="mailto:howellyang@buaa.edu.cn" title="Email"><i class="fa fa-envelope" aria-hidden="true"></i> Email</a>
+      <a href="https://github.com/Howell-Yang" title="GitHub"><i class="fa fa-github" aria-hidden="true"></i> GitHub</a>
+    </span>
+  </div>
+</footer>
+<script src="/js/site.js?v=67200a6b88" defer></script>
+</body>
+</html>
+

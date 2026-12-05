@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <script>(function(){var d=document.documentElement;d.classList.add("js");var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}d.setAttribute("data-theme",t)})();</script>
+
+  <title>Training speed: measure where the bottleneck is, then decide what to do · Yang Hao</title>
+  <meta name="description" content="Yang Hao (杨豪): model quantization and deployment lead for autonomous driving at QCraft. PTQ, QAT and quantization-aware distillation; on-device inference on Horizon, NVIDIA, Qualcomm and AXERA chips; ML infrastructure.">
+  <meta name="author" content="Yang Hao">
+  <meta name="keywords" content="Yang Hao, 杨豪, model quantization, QAT, PTQ, QAD, model deployment, TensorRT, Horizon J6, autonomous driving, ML infrastructure, edge AI">
+
+  
+  <meta property="og:site_name" content="Yang Hao (杨豪)">
+  <meta property="og:title" content="Training speed: measure where the bottleneck is, then decide what to do · Yang Hao">
+  <meta property="og:description" content="Yang Hao (杨豪): model quantization and deployment lead for autonomous driving at QCraft. PTQ, QAT and quantization-aware distillation; on-device inference on Horizon, NVIDIA, Qualcomm and AXERA chips; ML infrastructure.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://www.howellyang.com/projects/training-speed/">
+  <meta property="og:image" content="https://www.howellyang.com/public/img/avatar.jpg">
+  <meta name="twitter:card" content="summary">
+
+  <link rel="canonical" href="https://www.howellyang.com/projects/training-speed/">
+  <link rel="alternate" hreflang="en" href="https://www.howellyang.com/projects/training-speed/">
+  <link rel="alternate" hreflang="zh-CN" href="https://www.howellyang.com/zh/projects/training-speed/">
+  <meta property="og:locale" content="en_US">
+
+  
+  <link rel="stylesheet" href="/public/font-awesome/css/font-awesome.min.css">
+  <link rel="stylesheet" href="/css/syntax.css">
+  <link rel="stylesheet" href="/css/site.css?v=3cd579e73f">
+
+  <link rel="icon" href="/assets/favicon.ico">
+  <link rel="apple-touch-icon" href="/public/img/avatar.jpg">
+
+  
+</head>
+
+<body class="is-page lang-en">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="site-name" href="/"><span class="brand-mark" aria-hidden="true">YH</span><span class="site-name-text">Yang Hao<span class="site-name-zh">杨豪</span></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/">CV</a>
+      <a class="active" href="/projects/">Projects</a>
+      <a href="/archives/">Blog</a>
+    </nav>
+    <div class="header-tools">
+      <button class="icon-btn theme-toggle" type="button" aria-label="Switch between light and dark theme" title="Switch between light and dark theme"><i class="fa fa-moon-o only-light" aria-hidden="true"></i><i class="fa fa-sun-o only-dark" aria-hidden="true"></i></button>
+      <a class="lang-switch" href="/zh/projects/training-speed/" lang="zh" title="中文版">中文</a>
+      <a class="btn btn-sm header-cv" href="/files/YangHao_CV.pdf" title="Download CV (PDF)" aria-label="Download CV (PDF)"><i class="fa fa-download" aria-hidden="true"></i><span>PDF</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="container">
+<article class="project-page">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/">CV</a><span aria-hidden="true">/</span><a href="/projects/">Projects</a>
+  </nav>
+
+  <header class="pp-header">
+    <h1 class="pp-title">Training speed: measure where the bottleneck is, then decide what to do</h1>
+    <p class="pp-summary">I have measured training speed twice. In 2022 I analyzed communication in multi-GPU training and found that much of the time recorded as communication was spent waiting for the slowest GPU; compressing gradients gained about 3%. In 2024 I moved the parking occupancy model to Torch 2.x; time per iteration on one GPU fell by 54%, but on 24 GPUs the reduction was under 20%. In 2026 I made training time a team campaign, which is in progress.</p>
+    <p class="pp-meta"><span><i class="fa fa-building-o" aria-hidden="true"></i> QCraft</span><span><i class="fa fa-calendar-o" aria-hidden="true"></i> 2022 – 2026</span><span><i class="fa fa-user-o" aria-hidden="true"></i> Experiments and migration (mine); 2026 campaign (team)</span>
+    </p>
+    <div class="pp-metrics">
+      <div class="pp-metric"><span class="metric-value">−54%</span><span class="metric-label">time per iteration on one GPU (V100, batch 16, AMP, Torch 2.x with compile)</span></div>
+      <div class="pp-metric"><span class="metric-value">&lt;20%</span><span class="metric-label">reduction in time per iteration for the same model on 24 GPUs</span></div>
+      <div class="pp-metric"><span class="metric-value">≈3%</span><span class="metric-label">gain from fp16 gradient compression (2022)</span></div>
+    </div>
+    <ul class="tags" aria-label="Topics"><li>Training speed</li><li>Multi-GPU training</li><li>Gradient compression</li><li>Torch 2.x</li><li>Profiling</li>
+    </ul>
+  </header>
+  <details class="toc" open>
+    <summary>On this page</summary>
+    <nav id="TableOfContents">
+  <ul>
+    <li><a href="#overview">Three stages</a></li>
+    <li><a href="#comm-2022">2022: how much of multi-GPU training is communication</a></li>
+    <li><a href="#torch2-2024">2024: moving parking occupancy to Torch 2.x</a></li>
+    <li><a href="#campaign-2026">2026: a team campaign</a></li>
+    <li><a href="#lessons">Lessons</a></li>
+  </ul>
+</nav>
+  </details>
+
+  <div class="pp-content">
+    <h2 id="overview">Three stages</h2>
+<figure class="figure" data-fig="st-training">
+  <div class="fig-scroll" title="Click to enlarge; click again or press Esc to restore"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 414" class="fig fig-st-training" role="img" aria-label="training framework and speed: measure first, then decide"><title>training framework and speed: measure first, then decide</title><rect x="30.0" y="22.0" width="366.0" height="300.0" rx="12" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="48.0" y="53.0" font-size="13.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">2022 · Communication in multi-GPU training</text><text x="50.0" y="106.0" font-size="30" font-weight="700" fill="var(--f-blue-ink,#174a87)" text-anchor="start">8–10%</text><text x="176.0" y="90.0" font-size="13" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">share of training time; 22–30%</text><text x="176.0" y="108.2" font-size="13" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">on larger jobs</text><text x="50.0" y="166.0" font-size="30" font-weight="700" fill="var(--f-blue-ink,#174a87)" text-anchor="start">≈3%</text><text x="176.0" y="150.0" font-size="13" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">gain from fp16 compression;</text><text x="176.0" y="168.2" font-size="13" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">PowerSGD slower</text><rect x="46.0" y="198.0" width="334.0" height="56.0" rx="10" fill="var(--f-soft,#f3f6fa)"/><text x="213.0" y="221.4" font-size="13.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="middle">The bottleneck is waiting for the slowest</text><text x="213.0" y="240.3" font-size="13.5" font-weight="600" fill="var(--f-ink,#141c27)" text-anchor="middle">worker, not the payload</text><text x="50.0" y="290.0" font-size="12.5" font-weight="700" fill="var(--f-faint,#8a94a3)" text-anchor="start">Conclusion</text><rect x="140.0" y="274.2" width="190.7" height="23.5" rx="11.75" fill="var(--f-amber-soft,#fef3d6)"/><text x="235.3" y="290.9" font-size="13.5" font-weight="600" fill="var(--f-amber-ink,#7a5600)" text-anchor="middle">compression gains little</text><rect x="412.0" y="22.0" width="380.0" height="300.0" rx="12" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="430.0" y="53.0" font-size="13.5" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">2024 · Parking occupancy moved to Torch 2.x</text><text x="432.0" y="80.0" font-size="12.5" font-weight="600" fill="var(--f-faint,#8a94a3)" text-anchor="start">time per iteration · one V100 · batch 16 · AMP</text><text x="432.0" y="118.0" font-size="13.5" font-weight="600" fill="var(--f-body,#2a3441)" text-anchor="start">Torch 1.x</text><rect x="516.0" y="102.0" width="180.0" height="24.0" rx="5" fill="var(--f-faint,#8a94a3)"/><text x="706.0" y="120.0" font-size="15" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">1.559 s</text><text x="432.0" y="156.0" font-size="13.5" font-weight="600" fill="var(--f-body,#2a3441)" text-anchor="start">Torch 2.x</text><rect x="516.0" y="140.0" width="92.6" height="24.0" rx="5" fill="var(--f-blue,#2a78d6)"/><text x="618.6" y="158.0" font-size="15" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">0.802 s</text><text x="432.0" y="194.0" font-size="13.5" font-weight="600" fill="var(--f-body,#2a3441)" text-anchor="start">+ compile</text><rect x="516.0" y="178.0" width="82.4" height="24.0" rx="5" fill="var(--f-orange,#eb6834)"/><text x="608.4" y="196.0" font-size="15" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">0.714 s</text><line x1="432.0" y1="222.0" x2="772.0" y2="222.0" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2" stroke-linecap="round"/><text x="432.0" y="254.0" font-size="26" font-weight="700" fill="var(--f-orange-ink,#a8431a)" text-anchor="start">−54%</text><text x="522.0" y="251.0" font-size="13.5" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">one GPU, before vs after</text><text x="432.0" y="292.0" font-size="26" font-weight="700" fill="var(--f-amber-ink,#7a5600)" text-anchor="start">&lt;20%</text><text x="522.0" y="289.0" font-size="12.5" font-weight="400" fill="var(--f-body,#2a3441)" text-anchor="start">on 24 GPUs: the gain does not carry over</text><rect x="808.0" y="22.0" width="362.0" height="300.0" rx="12" fill="var(--f-surface,#ffffff)" stroke="var(--f-rule,#d8dde4)" stroke-width="1.2"/><text x="826.0" y="53.0" font-size="16.0" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">2026 · Team campaign: training time</text><rect x="828.0" y="72.5" width="271.4" height="23.0" rx="11.5" fill="var(--f-amber-soft,#fef3d6)"/><text x="963.7" y="88.7" font-size="13" font-weight="600" fill="var(--f-amber-ink,#7a5600)" text-anchor="middle">in progress, results not yet collected</text><circle cx="838.0" cy="121.0" r="11" fill="var(--f-orange,#eb6834)"/><text x="838.0" y="125.6" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">1</text><text x="858.0" y="126.0" font-size="15" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">Started by me</text><text x="858.0" y="148.0" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">training time made a team-level campaign</text><circle cx="838.0" cy="181.0" r="11" fill="var(--f-orange,#eb6834)"/><text x="838.0" y="185.6" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">2</text><text x="858.0" y="186.0" font-size="15" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">Three engineers assigned</text><text x="858.0" y="208.0" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">each takes a share of the training jobs</text><circle cx="838.0" cy="241.0" r="11" fill="var(--f-orange,#eb6834)"/><text x="838.0" y="245.6" font-size="12.649999999999999" font-weight="700" fill="#ffffff" text-anchor="middle">3</text><text x="858.0" y="246.0" font-size="15" font-weight="700" fill="var(--f-ink,#141c27)" text-anchor="start">Weekly backbone pretraining sync</text><text x="858.0" y="268.0" font-size="13" font-weight="400" fill="var(--f-muted,#5e6a79)" text-anchor="start">organized by me to track pretraining</text><rect x="30.0" y="336.0" width="1140.0" height="58.0" rx="14" fill="var(--f-soft,#f3f6fa)"/><text x="54.0" y="360.0" font-size="12.5" font-weight="700" fill="var(--f-orange-ink,#a8431a)" text-anchor="start">Attribution</text><text x="54.0" y="380.0" font-size="11.5" font-weight="500" fill="var(--f-body,#2a3441)" text-anchor="start">Colleagues moved the training framework to Torch 2.x in 2023. Mine: the 2022 communication study, the 2024 quantization path for BEV detection, and the parking-occupancy float migration.</text></svg></div>
+</figure>
+<p>The cost of training is mostly GPU time. Shortening it starts with knowing where the time goes. The three parts below are in order of time: the 2022 communication analysis, the 2024 move to Torch 2.x, and the 2026 team campaign.</p>
+<h2 id="comm-2022">2022: how much of multi-GPU training is communication</h2>
+<p>The idea at the time was that as models grow, gradient synchronization would become the bottleneck in multi-node training, so compressing gradients would save time. Before building anything I measured the share of communication with a profiler.</p>
+<table>
+<thead><tr><th>Experiment</th><th>Communication per iteration</th><th>Share of the iteration</th></tr></thead>
+<tbody>
+<tr><td>Small model, 16 GPUs</td><td>about 93 ms</td><td>about 9.8%</td></tr>
+<tr><td>Large model, 16 GPUs</td><td>about 106 ms</td><td>about 8.4%</td></tr>
+<tr><td>A larger BEV model training job</td><td>—</td><td>about 22%</td></tr>
+<tr><td>Large model, 32 GPUs (an experiment with INT8 compression on)</td><td>—</td><td>about 30%</td></tr>
+</tbody>
+</table>
+<p>Communication time in the table counts only the part that does not overlap with computation. I then tried three ways to compress:</p>
+<table>
+<thead><tr><th>Method</th><th>Speed</th><th>Accuracy</th></tr></thead>
+<tbody>
+<tr><td>fp16 gradient compression</td><td>1.369 s → 1.330 s per iteration, about 3% faster</td><td>F1 scores moved by about 1 point or less (the largest change was a rise of 1.2 points)</td></tr>
+<tr><td>PowerSGD (low-rank compression)</td><td>1.369 s → 1.423 s per iteration, slower: in another measurement the data sent fell to about 20%, but the compression's own computation and memory allocation held up the pipeline</td><td>every F1 score fell, the worst by 4.3 points</td></tr>
+<tr><td>Compressing to 1 bit (as a test only)</td><td>communication time stayed high</td><td>—</td></tr>
+</tbody>
+</table>
+<p>With the data cut to one bit, communication time was still high. So, in these experiments at least, most of the time was not going into sending data. I plotted when the communication step started and ended on each GPU, and the cause became clear. GPUs that finish early wait for the slowest one before synchronization can start, and that wait was being recorded as communication. The more GPUs, the longer the wait; once the data was compressed, waiting became the main part of the communication time.</p>
+<p>The analysis also turned up some waste. To print the loss averaged over GPUs in the log, the training framework ran an extra round of synchronization every iteration. In one count, 30 of the 65 synchronizations in five iterations were for logging; dropping that round removes almost half of the calls.</p>
+<aside class="callout callout-caveat">The conclusion at the time was that gradient compression only pays off with low bandwidth and large models, which was not our case. The work ended as analysis and experiments. Lowering the synchronization frequency (gradient accumulation, local updates) was also tried; local updates lost accuracy when the learning rate was not adjusted.</aside>
+<h2 id="torch2-2024">2024: moving parking occupancy to Torch 2.x</h2>
+<p>Colleagues moved the training framework itself to Torch 2.x in 2023. I did two things: in January 2024, adapting the quantization flow of the BEV detection model; and in June and July 2024, moving float training of the parking occupancy model. This section is about the second.</p>
+<h3 id="torch2-align">Align first, compare speed second</h3>
+<ul>
+<li><strong>Forward</strong>: fed the same input directly, the losses of the old and new frameworks agree; with preprocessing included and the random numbers of data augmentation fixed, the total loss differed by about 1e-4.</li>
+<li><strong>Backward</strong>: the difference in a single step is about 1e-7 and accumulates, so bit-exact agreement is out of reach; over 100 steps the loss followed the same trend.</li>
+<li><strong>Evaluation</strong>: for the same weights, evaluation during training and offline evaluation disagreed at first, because part of the evaluator's state was not reset after an evaluation. After the fix, metrics on a small dataset were broadly comparable with the old framework.</li>
+<li><strong>Full data</strong>: most metrics rose, but the mIoU of BEV segmentation fell noticeably, and freespace stayed about level. The two runs trained for different numbers of epochs (23 on the old framework, 36 on the new), so not all of the difference can be put down to the migration.</li>
+</ul>
+<h3 id="torch2-single">Time on one GPU</h3>
+<table>
+<thead><tr><th>Setup (one V100)</th><th>Torch 1.x</th><th>Torch 2.x</th><th>Torch 2.x with compile</th></tr></thead>
+<tbody>
+<tr><td>batch 8, no AMP</td><td>1.360 s</td><td>0.828 s</td><td>0.829 s</td></tr>
+<tr><td>batch 8, AMP</td><td>1.124 s</td><td>0.564 s</td><td>0.502 s</td></tr>
+<tr><td>batch 16, AMP</td><td>1.559 s</td><td>0.802 s</td><td>0.714 s</td></tr>
+<tr><td>batch 18, AMP</td><td>1.837 s</td><td>—</td><td>0.835 s</td></tr>
+</tbody>
+</table>
+<p>The table shows time per iteration. With batch 16 and AMP it fell from 1.559 s to 0.714 s, a 54% reduction. Counting start-up overhead and evaluation, the estimate at the time was about 40% for a whole training run.</p>
+<h3 id="torch2-multi">Time on many GPUs</h3>
+<p>Real training uses many GPUs. For the same model at batch 18 per GPU, time per iteration changed with the number of GPUs as follows (Torch 2.x):</p>
+<table>
+<thead><tr><th>GPUs</th><th>1</th><th>2</th><th>4</th><th>8</th><th>16</th><th>24</th><th>112</th></tr></thead>
+<tbody>
+<tr><td>Time per iteration</td><td>0.84 s</td><td>0.88 s</td><td>1.18 s</td><td>2.0–2.2 s</td><td>2.14 s</td><td>2.10 s</td><td>2.33 s</td></tr>
+</tbody>
+</table>
+<p>From 1 to 8 GPUs the time per iteration more than doubled, and then stayed about the same. Torch 1.x took 2.528 s on 24 GPUs, so on 24 GPUs the time per iteration fell by only 5% to 17% (two measurements, 2.39 s and 2.10 s). The 54% on one GPU did not carry over.</p>
+<aside class="callout callout-caveat">Time per iteration rises with the number of GPUs, which means scaling efficiency drops. The cause was only a guess at the time: more GPUs put more load on the CPUs, which slowed the forward pass. The guess was not verified. Also, the record of this migration has no results for PTQ and QAT alignment.</aside>
+<h2 id="campaign-2026">2026: a team campaign</h2>
+<p>In September 2026 I made training time a team campaign and assigned it to three engineers. It is still in progress, and there is no result to report here yet. I also run the weekly meeting on backbone pretraining.</p>
+<h2 id="lessons">Lessons</h2>
+<ul>
+<li><strong>Measure before building.</strong> Compressing communication looked reasonable; measurement showed the bottleneck was not the amount of data.</li>
+<li><strong>Single-GPU numbers do not extrapolate.</strong> On one GPU the time per iteration fell by more than half; on 24 GPUs it fell by less than a fifth.</li>
+<li><strong>Write down negative results too.</strong> “This path is not worth taking” also saves time for whoever comes next.</li>
+</ul>
+
+  </div>
+
+  <footer class="post-meta">
+    <nav class="post-nav" aria-label="More projects"><a href="/projects/team-management/">&larr; Running the team: priorities, when to step in, and handing models to their owners</a><a href="/projects/tensorrt-int8/">TensorRT INT8 for cloud GPU models, and onnx2trt &rarr;</a>
+    </nav>
+    <p class="back-links"><a href="/projects/">All projects</a> &middot; <a href="/">Back to CV</a></p>
+  </footer>
+</article>
+
+</main>
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span>&copy; 2026 Yang Hao (杨豪)</span>
+    <span class="footer-links">
+      <a href="mailto:howellyang@buaa.edu.cn" title="Email"><i class="fa fa-envelope" aria-hidden="true"></i> Email</a>
+      <a href="https://github.com/Howell-Yang" title="GitHub"><i class="fa fa-github" aria-hidden="true"></i> GitHub</a>
+    </span>
+  </div>
+</footer>
+<script src="/js/site.js?v=67200a6b88" defer></script>
+</body>
+</html>
+
