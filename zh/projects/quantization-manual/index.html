@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <script>(function(){var d=document.documentElement;d.classList.add("js");var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}d.setAttribute("data-theme",t)})();</script>
+
+  <title>量化技术说明：一页一图 · 杨豪</title>
+  <meta name="description" content="杨豪，轻舟智航量化部署团队负责人：模型量化（PTQ、QAT、蒸馏）、多芯片编译部署与一致性验证、端到端模型的训练与上车，以及团队与项目管理。">
+  <meta name="author" content="杨豪">
+  <meta name="keywords" content="Yang Hao, 杨豪, model quantization, QAT, PTQ, model deployment, TensorRT, Horizon J6, AXERA, end-to-end driving, autonomous driving, ML infrastructure">
+
+  <meta property="og:site_name" content="Yang Hao (杨豪)">
+  <meta property="og:title" content="量化技术说明：一页一图 · 杨豪">
+  <meta property="og:description" content="杨豪，轻舟智航量化部署团队负责人：模型量化（PTQ、QAT、蒸馏）、多芯片编译部署与一致性验证、端到端模型的训练与上车，以及团队与项目管理。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://www.howellyang.com/zh/projects/quantization-manual/">
+  <meta property="og:image" content="https://www.howellyang.com/public/img/avatar.jpg">
+  <meta name="twitter:card" content="summary">
+
+  <link rel="canonical" href="https://www.howellyang.com/zh/projects/quantization-manual/">
+  <link rel="alternate" hreflang="zh-CN" href="https://www.howellyang.com/zh/projects/quantization-manual/">
+  <link rel="alternate" hreflang="en" href="https://www.howellyang.com/projects/quantization-manual/">
+  <meta property="og:locale" content="zh_CN">
+
+  <link rel="stylesheet" href="/public/font-awesome/css/font-awesome.min.css">
+  <link rel="stylesheet" href="/css/syntax.css">
+  <link rel="stylesheet" href="/css/site.css?v=6c1b267189">
+
+  <link rel="icon" href="/assets/favicon.ico">
+  <link rel="apple-touch-icon" href="/public/img/avatar.jpg">
+</head>
+
+<body class="is-page lang-zh">
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="site-name" href="/zh/"><span class="brand-mark" aria-hidden="true">YH</span><span class="site-name-text">杨豪<span class="site-name-zh">Yang Hao</span></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/zh/">首页</a>
+      <a class="active" href="/zh/#projects">项目</a>
+      <a href="/archives/">博客</a>
+    </nav>
+    <div class="header-tools">
+      <button class="icon-btn theme-toggle" type="button" aria-label="切换浅色 / 深色主题" title="切换浅色 / 深色主题"><i class="fa fa-moon-o only-light" aria-hidden="true"></i><i class="fa fa-sun-o only-dark" aria-hidden="true"></i></button>
+      <a class="lang-switch" href="/projects/quantization-manual/" lang="en" title="English version">EN</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="container">
+<article class="project-page">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/zh/">首页</a><span aria-hidden="true">/</span><a href="/zh/projects/quantization/">模型量化</a>
+  </nav>
+
+  <header class="pp-header">
+    <h1 class="pp-title">量化技术说明：一页一图</h1>
+    <p class="pp-summary">量产模型的量化方法是一步步长出来的：从手调的 PTQ，到让程序搜索和学习 scale，再到带蒸馏的 QAT。这一页用一张图讲一个阶段，图下是一小段说明和关键公式。</p>
+    <p class="pp-meta"><span><i class="fa fa-building-o" aria-hidden="true"></i> 轻舟智航</span><span><i class="fa fa-calendar-o" aria-hidden="true"></i> 2022 – 2026</span><span><i class="fa fa-user-o" aria-hidden="true"></i> 量化方向负责人</span>
+    </p>
+    <ul class="tags" aria-label="Topics"><li>PTQ</li><li>Scale Search</li><li>LSQ</li><li>CLE</li><li>AdaWeight</li><li>QAT</li><li>蒸馏</li>
+    </ul>
+  </header>
+  <div class="pp-content">
+<style>
+.deck-fig{--bg:#f4f6f7; --surface:#ffffff; --ink:#17222c; --muted:#586773; --line:#d3dbe1; --band:#eaeff2; --accent:#0d6b6b; --accent-bg:#dcf0ee; --float:#2a5fc4; --float-bg:#e2ebfa; --quant:#a8570a; --quant-bg:#fae9d3; --learn:#1c7f47; --learn-bg:#dbf1e3; --frozen:#75818d; --frozen-bg:#e8ecef; --warn:#b0352b; --warn-bg:#fae4e1; --code-bg:#edf1f3; --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC","WenQuanYi Micro Hei",system-ui,sans-serif; --font-mono:"SF Mono","JetBrains Mono",Menlo,Consolas,"Liberation Mono","Noto Sans Mono CJK SC",monospace;}
+[data-theme="dark"] .deck-fig{--bg:#11181e; --surface:#18222a; --ink:#e3eaef; --muted:#97a6b2; --line:#2e3c47; --band:#1e2a33; --accent:#58c4be; --accent-bg:#143a3a; --float:#7fa9f2; --float-bg:#1b2c4a; --quant:#eba45a; --quant-bg:#3f2c14; --learn:#63c98c; --learn-bg:#163623; --frozen:#8d9aa6; --frozen-bg:#27323b; --warn:#ef8479; --warn-bg:#44201c; --code-bg:#1d2831;}
+.deck-fig .toc{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:32px 18px 32px 24px;border-right:1px solid var(--line);font-size:.875rem;line-height:1.5}
+.deck-fig .toc-title{font-weight:700;font-size:.95rem;margin:0 0 4px}
+.deck-fig .toc-sub{color:var(--muted);font-size:.78rem;margin:0 0 18px}
+.deck-fig .stage-head{border-top:3px solid var(--ink);padding-top:14px;margin-bottom:18px}
+.deck-fig .stage-no{display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.1em;color:var(--surface);background:var(--accent);padding:2px 9px;border-radius:3px;margin-bottom:8px}
+.deck-fig .tbl{overflow-x:auto;margin:0 0 20px;max-width:66rem}
+.deck-fig .float{background:var(--float-bg);color:var(--float)}
+.deck-fig .t{font-family:var(--font-body);font-size:13px;fill:var(--ink)}
+.deck-fig .t-s{font-family:var(--font-body);font-size:11.5px;fill:var(--muted)}
+.deck-fig .t-mono{font-family:var(--font-mono);font-size:11.5px;fill:var(--ink)}
+.deck-fig .t-b{font-weight:700}
+.deck-fig .t-c{text-anchor:middle}
+.deck-fig .t-e{text-anchor:end}
+.deck-fig .t-float{fill:var(--float)}
+.deck-fig .t-quant{fill:var(--quant)}
+.deck-fig .t-learn{fill:var(--learn)}
+.deck-fig .t-warn{fill:var(--warn)}
+.deck-fig .t-accent{fill:var(--accent)}
+.deck-fig .t-muted{fill:var(--muted)}
+.deck-fig .t-ink{fill:var(--ink)}
+.deck-fig .bx{fill:var(--surface);stroke:var(--ink);stroke-width:1.2}
+.deck-fig .bx-band{fill:var(--band);stroke:none}
+.deck-fig .bx-float{fill:var(--float-bg);stroke:var(--float);stroke-width:1.2}
+.deck-fig .bx-quant{fill:var(--quant-bg);stroke:var(--quant);stroke-width:1.2}
+.deck-fig .bx-learn{fill:var(--learn-bg);stroke:var(--learn);stroke-width:1.2}
+.deck-fig .bx-frozen{fill:var(--frozen-bg);stroke:var(--frozen);stroke-width:1.2}
+.deck-fig .bx-warn{fill:var(--warn-bg);stroke:var(--warn);stroke-width:1.2}
+.deck-fig .bx-accent{fill:var(--accent-bg);stroke:var(--accent);stroke-width:1.2}
+.deck-fig .bx-hi{stroke-width:2.6}
+.deck-fig .bx-dash{stroke-dasharray:5 4}
+.deck-fig .ln{stroke:var(--ink);stroke-width:1.3;fill:none}
+.deck-fig .ln-m{stroke:var(--muted);stroke-width:1.1;fill:none}
+.deck-fig .ln-float{stroke:var(--float);stroke-width:1.5;fill:none}
+.deck-fig .ln-quant{stroke:var(--quant);stroke-width:1.5;fill:none}
+.deck-fig .ln-learn{stroke:var(--learn);stroke-width:1.5;fill:none}
+.deck-fig .ln-warn{stroke:var(--warn);stroke-width:1.5;fill:none}
+.deck-fig .ln-accent{stroke:var(--accent);stroke-width:1.5;fill:none}
+.deck-fig .ln-dash{stroke-dasharray:5 4}
+.deck-fig .ln-thin{stroke-width:1}
+.deck-fig .fl-float{fill:var(--float)}
+.deck-fig .fl-quant{fill:var(--quant)}
+.deck-fig .fl-learn{fill:var(--learn)}
+.deck-fig .fl-warn{fill:var(--warn)}
+.deck-fig .fl-accent{fill:var(--accent)}
+.deck-fig .fl-ink{fill:var(--ink)}
+.deck-fig .fl-muted{fill:var(--muted)}
+.deck-fig .fl-frozen{fill:var(--frozen)}
+.deck-fig .fl-float-bg{fill:var(--float-bg)}
+.deck-fig .fl-quant-bg{fill:var(--quant-bg)}
+.deck-fig .fl-learn-bg{fill:var(--learn-bg)}
+.deck-fig .fl-warn-bg{fill:var(--warn-bg)}
+.deck-fig .st-ink{stroke:var(--ink)}
+.deck-fig .st-muted{stroke:var(--muted)}
+.deck-fig .st-float{stroke:var(--float)}
+.deck-fig .st-quant{stroke:var(--quant)}
+.deck-fig .st-learn{stroke:var(--learn)}
+.deck-fig .st-warn{stroke:var(--warn)}
+.deck-fig .st-accent{stroke:var(--accent)}
+.deck-fig .st-frozen{stroke:var(--frozen)}
+.deck-fig .tick{stroke-width:12;fill:none}
+.deck-fig .tick-s{stroke-width:7;fill:none}
+.deck-fig .nofill{fill:none}
+.deck-fig .op50{opacity:.5}
+.deck-fig .op35{opacity:.35}
+.deck-fig .ah{fill:var(--ink)}
+.deck-fig .ah-m{fill:var(--muted)}
+.deck-fig .ah-f{fill:var(--float)}
+.deck-fig .ah-q{fill:var(--quant)}
+.deck-fig .ah-l{fill:var(--learn)}
+.deck-fig .ah-w{fill:var(--warn)}
+.deck-fig .ah-a{fill:var(--accent)}
+.deck-fig .toc{position:static;max-height:none;border-right:none;border-bottom:1px solid var(--line);padding:20px 16px}
+.deck-fig .toc{display:none}
+</style>
+<div class="deck-fig deck-defs" aria-hidden="true"><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+    <marker id="arr-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-m"/></marker>
+    <marker id="arr-f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-f"/></marker>
+    <marker id="arr-q" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-q"/></marker>
+    <marker id="arr-l" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-l"/></marker>
+    <marker id="arr-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-w"/></marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-a"/></marker>
+  </defs>
+</svg></div>
+<p class="deck-hint">蓝色表示浮点，橙色表示量化，绿色表示被学习的量，灰色表示冻结。图在窄屏上可以左右滑动。</p>
+<nav class="deck-nav" aria-label="Slides"><a href="#s1"><span class="n">01</span>路线</a><a href="#s2"><span class="n">02</span>scale</a><a href="#s3"><span class="n">03</span>PTQ</a><a href="#s4"><span class="n">04</span>有界激活</a><a href="#s5"><span class="n">05</span>候选 scale</a><a href="#s6"><span class="n">06</span>三级搜索</a><a href="#s7"><span class="n">07</span>学 scale</a><a href="#s8"><span class="n">08</span>v4 流程</a><a href="#s9"><span class="n">09</span>CLE</a><a href="#s10"><span class="n">10</span>AdaWeight</a><a href="#s11"><span class="n">11</span>QAT</a><a href="#s12"><span class="n">12</span>蒸馏 QAT</a><a href="#s13"><span class="n">13</span>浮点对齐</a><a href="#s14"><span class="n">14</span>融合算子</a><a href="#s15"><span class="n">15</span>横向对比</a></nav>
+<div class="deck">
+  <section class="slide" id="s1">
+    <header class="slide-head"><span class="slide-no">01 / 15</span><span class="slide-stage">总览</span>
+      <h2>路线：八个阶段，分三段</h2></header>
+    <div class="deck-fig"><svg viewBox="0 0 1040 268" role="img" aria-label="八个阶段的演进路线，分为人工 PTQ、自动化 PTQ、QAT 三段，越往右可调自由度越大、成本越高">
+    <rect x="8" y="10" width="254" height="196" rx="6" class="bx-band"/>
+    <rect x="266" y="10" width="380" height="196" rx="6" class="bx-band"/>
+    <rect x="650" y="10" width="382" height="196" rx="6" class="bx-band"/>
+    <text x="20" y="34" class="t t-b">人工 PTQ</text>
+    <text x="278" y="34" class="t t-b">自动化 PTQ</text>
+    <text x="662" y="34" class="t t-b">QAT</text>
+
+    <rect x="14" y="48" width="116" height="60" rx="4" class="bx"/>
+    <text x="72" y="73" class="t t-b t-c">1　PTQ 手调</text><text x="72" y="93" class="t-s t-c">调 qconfig 与校准集</text>
+    <rect x="142" y="48" width="116" height="60" rx="4" class="bx"/>
+    <text x="200" y="73" class="t t-b t-c">2　量化友好设计</text><text x="200" y="93" class="t-s t-c">改结构与浮点训练</text>
+    <rect x="270" y="48" width="116" height="60" rx="4" class="bx"/>
+    <text x="328" y="73" class="t t-b t-c">3　Scale Search</text><text x="328" y="93" class="t-s t-c">逐层搜激活 scale</text>
+    <rect x="398" y="48" width="116" height="60" rx="4" class="bx"/>
+    <text x="456" y="73" class="t t-b t-c">4 Auto Quant v2</text><text x="456" y="93" class="t-s t-c">梯度学 scale</text>
+    <rect x="526" y="48" width="116" height="60" rx="4" class="bx"/>
+    <text x="584" y="66" class="t t-b t-c">5 Ada Auto</text><text x="584" y="82" class="t t-b t-c">Quant v4</text><text x="584" y="100" class="t-s t-c">CLE + AdaWeight</text>
+    <rect x="654" y="48" width="116" height="60" rx="4" class="bx"/>
+    <text x="712" y="73" class="t t-b t-c">6　普通 QAT</text><text x="712" y="93" class="t-s t-c">用任务 loss 训权重</text>
+    <rect x="782" y="48" width="116" height="60" rx="4" class="bx"/>
+    <text x="840" y="73" class="t t-b t-c">7　蒸馏 QAT</text><text x="840" y="93" class="t-s t-c">加浮点 teacher 监督</text>
+    <rect x="910" y="48" width="116" height="60" rx="4" class="bx-accent"/>
+    <text x="968" y="73" class="t t-b t-c">8　浮点对齐 QAT</text><text x="968" y="93" class="t-s t-c">在浮点参数上训练</text>
+
+    <line x1="130" y1="78" x2="141" y2="78" class="ln" marker-end="url(#arr)"/>
+    <line x1="258" y1="78" x2="269" y2="78" class="ln" marker-end="url(#arr)"/>
+    <line x1="386" y1="78" x2="397" y2="78" class="ln" marker-end="url(#arr)"/>
+    <line x1="514" y1="78" x2="525" y2="78" class="ln" marker-end="url(#arr)"/>
+    <line x1="642" y1="78" x2="653" y2="78" class="ln" marker-end="url(#arr)"/>
+    <line x1="770" y1="78" x2="781" y2="78" class="ln" marker-end="url(#arr)"/>
+    <line x1="898" y1="78" x2="909" y2="78" class="ln" marker-end="url(#arr)"/>
+
+    <text x="20" y="134" class="t-s t-accent">调什么</text>
+    <text x="20" y="152" class="t-s t-ink">量化配置、网络结构</text>
+    <text x="20" y="176" class="t-s t-accent">拿什么监督</text>
+    <text x="20" y="194" class="t-s t-ink">人看评测指标，反复试</text>
+
+    <text x="278" y="134" class="t-s t-accent">调什么</text>
+    <text x="278" y="152" class="t-s t-ink">激活 scale → 权重 scale → 权重本身（±k 个步长内）</text>
+    <text x="278" y="176" class="t-s t-accent">拿什么监督</text>
+    <text x="278" y="194" class="t-s t-ink">浮点模型的输出，不需要标签，几十到几百帧</text>
+
+    <text x="662" y="134" class="t-s t-accent">调什么</text>
+    <text x="662" y="152" class="t-s t-ink">全部权重</text>
+    <text x="662" y="176" class="t-s t-accent">拿什么监督</text>
+    <text x="662" y="194" class="t-s t-ink">标签与完整训练集；7 加浮点 teacher，8 延续浮点训练本身</text>
+
+    <line x1="14" y1="230" x2="1026" y2="230" class="ln" marker-end="url(#arr)"/>
+    <text x="520" y="254" class="t-s t-c">越往右：可调的自由度越多，恢复精度的能力越强，需要的数据、算力和工程投入也越多</text>
+  </svg></div>
+    <div class="slide-note">
+      <p>前两段都属于训练后量化（PTQ），不动或只小幅动权重；第三段是量化感知训练（QAT），让全部权重重新适应量化。新阶段不替代旧阶段：量化友好设计是后面所有阶段的前提，自动化 PTQ 的结果是 QAT 的初始化。</p>
+    </div>
+  </section>
+  <section class="slide" id="s2">
+    <header class="slide-head"><span class="slide-no">02 / 15</span><span class="slide-stage">基础</span>
+      <h2>量化到底在调什么：scale</h2></header>
+    <div class="deck-fig"><svg viewBox="0 0 880 248" role="img" aria-label="scale 偏小时两侧数值被截断，scale 偏大时量化刻度变粗，选 scale 就是在截断误差和取整误差之间折中">
+    <defs>
+      <clipPath id="clipBellL"><path d="M60,190 C150,190 175,60 225,60 C275,60 300,190 390,190 Z"/></clipPath>
+    </defs>
+    <text x="225" y="24" class="t t-b t-c">scale 偏小</text>
+    <text x="225" y="44" class="t-s t-c">刻度细，但超出量程的数值被截断</text>
+    <rect x="60" y="50" width="105" height="140" class="fl-warn op50" clip-path="url(#clipBellL)"/>
+    <rect x="285" y="50" width="105" height="140" class="fl-warn op50" clip-path="url(#clipBellL)"/>
+    <path d="M60,190 C150,190 175,60 225,60 C275,60 300,190 390,190" class="ln-float"/>
+    <line x1="40" y1="190" x2="410" y2="190" class="ln"/>
+    <line x1="164" y1="198" x2="286" y2="198" stroke-dasharray="2 6" class="st-quant tick"/>
+    <line x1="165" y1="70" x2="165" y2="212" class="ln-m ln-dash"/><line x1="285" y1="70" x2="285" y2="212" class="ln-m ln-dash"/>
+    <text x="165" y="228" class="t-s t-c">q_min · s</text><text x="285" y="228" class="t-s t-c">q_max · s</text>
+    <text x="104" y="150" class="t-s t-c t-warn">截断</text><text x="346" y="150" class="t-s t-c t-warn">截断</text>
+
+    <text x="655" y="24" class="t t-b t-c">scale 偏大</text>
+    <text x="655" y="44" class="t-s t-c">不截断，但刻度粗，取整误差大</text>
+    <path d="M490,190 C580,190 605,60 655,60 C705,60 730,190 820,190" class="ln-float"/>
+    <line x1="470" y1="190" x2="840" y2="190" class="ln"/>
+    <line x1="489" y1="198" x2="821" y2="198" stroke-dasharray="2 20" class="st-quant tick"/>
+    <line x1="490" y1="70" x2="490" y2="212" class="ln-m ln-dash"/><line x1="820" y1="70" x2="820" y2="212" class="ln-m ln-dash"/>
+    <text x="490" y="228" class="t-s t-c">q_min · s</text><text x="820" y="228" class="t-s t-c">q_max · s</text>
+    <text x="655" y="228" class="t-s t-c t-quant">同样多的整数格摊在更宽的范围上</text>
+  </svg></div>
+    <div class="slide-note">
+      <p>整数格数由位宽固定（int8 是 256 格），scale 决定这些格子铺多宽。铺宽了取整误差大，铺窄了截断误差大。后面所有方法都在回答同一个问题：每个张量的 scale 取多少，以及 scale 之外还能动什么。</p>
+      <pre class="slide-formula">q = clamp(round(x / s), q_min, q_max)        x̂ = q · s</pre>
+    </div>
+  </section>
+  <section class="slide" id="s3">
+    <header class="slide-head"><span class="slide-no">03 / 15</span><span class="slide-stage">阶段 1 · PTQ</span>
+      <h2>PTQ：用校准数据统计 scale，人来调规则</h2></header>
+    <div class="deck-fig"><svg viewBox="0 0 960 272" role="img" aria-label="PTQ 流程：浮点模型、校准模型、校准、带 FakeQuant 的模型、检查导出评测；人根据评测结果调整三处配置后重跑">
+    <rect x="20" y="30" width="150" height="62" rx="4" class="bx-float"/>
+    <text x="95" y="56" class="t t-b t-c">浮点模型</text><text x="95" y="76" class="t-s t-c">horizon_export 计算图</text>
+    <rect x="200" y="30" width="150" height="62" rx="4" class="bx"/>
+    <text x="275" y="56" class="t t-b t-c">校准模型</text><text x="275" y="76" class="t-s t-c">get_calib_model</text>
+    <rect x="380" y="30" width="150" height="62" rx="4" class="bx"/>
+    <text x="455" y="56" class="t t-b t-c">校准</text><text x="455" y="76" class="t-s t-c">calibrate_model</text>
+    <rect x="560" y="30" width="150" height="62" rx="4" class="bx-quant"/>
+    <text x="635" y="56" class="t t-b t-c">带 FakeQuant 的模型</text><text x="635" y="76" class="t-s t-c">get_qat_model</text>
+    <rect x="740" y="30" width="200" height="62" rx="4" class="bx"/>
+    <text x="840" y="56" class="t t-b t-c">检查 · 导出 QIR · 评测</text><text x="840" y="76" class="t-s t-c">scale 检查，qir2torch 重建对比</text>
+    <line x1="170" y1="61" x2="199" y2="61" class="ln" marker-end="url(#arr)"/>
+    <line x1="350" y1="61" x2="379" y2="61" class="ln" marker-end="url(#arr)"/>
+    <line x1="530" y1="61" x2="559" y2="61" class="ln" marker-end="url(#arr)"/>
+    <line x1="710" y1="61" x2="739" y2="61" class="ln" marker-end="url(#arr)"/>
+
+    <rect x="189" y="130" width="172" height="62" rx="4" class="bx-accent bx-dash"/>
+    <text x="275" y="154" class="t-s t-c t-ink">set_calibration_qconfig()</text><text x="275" y="174" class="t-s t-c">observer 与 percentile</text>
+    <rect x="369" y="130" width="172" height="62" rx="4" class="bx-accent bx-dash"/>
+    <text x="455" y="154" class="t-s t-c t-ink">calib_dataloader</text><text x="455" y="174" class="t-s t-c">场景构成，--calib_num 帧数</text>
+    <rect x="549" y="130" width="172" height="62" rx="4" class="bx-accent bx-dash"/>
+    <text x="635" y="154" class="t-s t-c t-ink">set_qconfig()</text><text x="635" y="174" class="t-s t-c">位宽、固定 scale、scale 统一</text>
+    <line x1="275" y1="130" x2="275" y2="93" class="ln-accent" marker-end="url(#arr-a)"/>
+    <line x1="455" y1="130" x2="455" y2="93" class="ln-accent" marker-end="url(#arr-a)"/>
+    <line x1="635" y1="130" x2="635" y2="93" class="ln-accent" marker-end="url(#arr-a)"/>
+
+    <path d="M840,92 L840,228 L275,228 L275,193" class="ln-warn ln-dash" marker-end="url(#arr-w)"/>
+    <line x1="455" y1="228" x2="455" y2="193" class="ln-warn ln-dash" marker-end="url(#arr-w)"/>
+    <line x1="635" y1="228" x2="635" y2="193" class="ln-warn ln-dash" marker-end="url(#arr-w)"/>
+    <text x="555" y="250" class="t-s t-c t-warn">人看指标与可视化，判断该动哪个旋钮，改完重跑校准与评测</text>
+  </svg></div>
+    <div class="slide-note">
+      <p>实线是程序自动完成的部分，虚线框是写在模型代码里的配置，红色虚线是需要人参与的回路。掉点时，人回到这个回路里定位敏感层、修改配置，再校准一遍。</p>
+    </div>
+  </section>
+  <section class="slide" id="s4">
+    <header class="slide-head"><span class="slide-no">04 / 15</span><span class="slide-stage">阶段 2 · 量化友好设计</span>
+      <h2>量化友好设计：在浮点阶段把模型改得容易量化</h2></header>
+    <div class="deck-fig"><svg viewBox="0 0 880 250" role="img" aria-label="无上界激活的量程由离群值决定，主体数值只落在少数几格；ReLU6 的量程固定为 0 到 6，刻度都用在主体上">
+    <text x="230" y="24" class="t t-b t-c">ReLU / SiLU：输出没有上界</text>
+    <path d="M50,180 L50,62 C90,66 110,150 150,168 S300,177 400,178 L400,180 Z" class="fl-float-bg"/>
+    <path d="M50,62 C90,66 110,150 150,168 S300,177 400,178" class="ln-float"/>
+    <line x1="40" y1="180" x2="420" y2="180" class="ln"/>
+    <line x1="49" y1="188" x2="401" y2="188" stroke-dasharray="2 23" class="st-quant tick"/>
+    <line x1="400" y1="70" x2="400" y2="204" class="ln-m ln-dash"/>
+    <text x="400" y="62" class="t-s t-e t-warn">量程由少数离群值决定</text>
+    <text x="50" y="220" class="t-s">主体数值只落在最前面几格</text>
+    <path d="M50,200 L150,200" class="ln-warn"/>
+
+    <text x="670" y="24" class="t t-b t-c">ReLU6：输出限制在 [0, 6]</text>
+    <path d="M490,180 L490,62 C530,66 550,150 590,168 L690,174 L690,180 Z" class="fl-float-bg"/>
+    <path d="M490,62 C530,66 550,150 590,168 L690,174" class="ln-float"/>
+    <rect x="687" y="130" width="6" height="50" class="fl-float"/>
+    <line x1="480" y1="180" x2="860" y2="180" class="ln"/>
+    <line x1="489" y1="188" x2="691" y2="188" stroke-dasharray="2 8" class="st-quant tick"/>
+    <line x1="690" y1="70" x2="690" y2="204" class="ln-m ln-dash"/>
+    <text x="696" y="62" class="t-s t-learn">上界固定为 6，超出的部分堆在 6</text>
+    <text x="490" y="220" class="t-s">同样多的整数格全部用在主体数值上</text>
+    <path d="M490,200 L690,200" class="ln-learn"/>
+  </svg></div>
+    <div class="slide-note">
+      <p>激活没有上界时，量程由校准集里的离群值决定，主体数值只落在最前面几格，scale 还会随校准集变化。ReLU6 在训练时就把截断学进了权重，量程固定，刻度都用在主体数值上。</p>
+      <pre class="slide-formula">ReLU6(x) = min(max(x, 0), 6)</pre>
+    </div>
+  </section>
+  <section class="slide" id="s5">
+    <header class="slide-head"><span class="slide-no">05 / 15</span><span class="slide-stage">阶段 3 · Scale Search</span>
+      <h2>Scale Search：每层 62 个候选阈值</h2></header>
+    <div class="deck-fig"><svg viewBox="0 0 880 300" role="img" aria-label="三族 scale 候选在激活直方图上的位置：经验 percentile 11 个、percentile 网格 25 个、amax 线性网格 26 个">
+    <path d="M60,170 L60,40 C170,48 250,120 360,150 S560,166 680,168 L680,170 Z" class="fl-float-bg"/>
+    <path d="M60,40 C170,48 250,120 360,150 S560,166 680,168" class="ln-float"/>
+    <line x1="50" y1="170" x2="846" y2="170" class="ln" marker-end="url(#arr)"/>
+    <text x="790" y="160" class="t-s t-e">激活绝对值 |x|</text>
+    <text x="66" y="34" class="t-s">直方图（校准阶段统计）</text>
+
+    <line x1="380" y1="60" x2="380" y2="270" class="ln-m ln-dash"/>
+    <line x1="500" y1="60" x2="500" y2="270" class="ln-m ln-dash"/>
+    <line x1="680" y1="60" x2="680" y2="270" class="ln-m ln-dash"/>
+    <line x1="800" y1="60" x2="800" y2="270" class="ln-m ln-dash"/>
+    <text x="380" y="52" class="t-s t-c">p95</text>
+    <text x="500" y="52" class="t-s t-c">p99</text>
+    <text x="680" y="52" class="t-s t-c">max（p100）</text>
+    <text x="800" y="52" class="t-s t-c">1.25 × max</text>
+
+    <text x="50" y="204" class="t">经验 percentile × 11</text>
+    <text x="196" y="204" class="t-s">99.0 … 99.9995</text>
+    <g class="st-accent tick">
+      <line x1="500" y1="200" x2="502" y2="200"/><line x1="560" y1="200" x2="562" y2="200"/><line x1="598" y1="200" x2="600" y2="200"/>
+      <line x1="628" y1="200" x2="630" y2="200"/><line x1="644" y1="200" x2="646" y2="200"/><line x1="656" y1="200" x2="658" y2="200"/>
+      <line x1="664" y1="200" x2="666" y2="200"/><line x1="669" y1="200" x2="671" y2="200"/><line x1="673" y1="200" x2="675" y2="200"/>
+      <line x1="676" y1="200" x2="678" y2="200"/><line x1="679" y1="200" x2="681" y2="200"/>
+    </g>
+
+    <text x="50" y="232" class="t">percentile 网格 × 25</text>
+    <text x="196" y="232" class="t-s">99.04 … 100，步长 0.04</text>
+    <g class="st-learn tick">
+      <line x1="499" y1="228" x2="549" y2="228" stroke-dasharray="2 2"/>
+      <line x1="555" y1="228" x2="613" y2="228" stroke-dasharray="2 6"/>
+      <line x1="619" y1="228" x2="681" y2="228" stroke-dasharray="2 18"/>
+    </g>
+
+    <text x="50" y="260" class="t">amax 线性网格 × 26</text>
+    <text x="196" y="260" class="t-s">p95 → 1.25 × max，等距</text>
+    <line x1="379" y1="256" x2="801" y2="256" stroke-dasharray="2 14.8" class="st-quant tick"/>
+
+    <text x="50" y="290" class="t-s">前两族只会收紧阈值（裁掉长尾）；第三族还能把阈值放宽到统计最大值之外。</text>
+  </svg></div>
+    <div class="slide-note">
+      <p>候选来自三种取法：在 99.9 以上取得很密的经验分位数，99–100 之间等步长的分位数网格，以及在数值轴上等距取点、并向外延伸 25% 的最大值网格。</p>
+      <pre class="slide-formula">s = T / q_max，T 取自 62 个候选阈值</pre>
+    </div>
+  </section>
+  <section class="slide" id="s6">
+    <header class="slide-head"><span class="slide-no">06 / 15</span><span class="slide-stage">阶段 3 · Scale Search</span>
+      <h2>三级搜索：O1 → O2 → O3</h2></header>
+    <div class="deck-fig"><svg viewBox="0 0 900 372" role="img" aria-label="O1 全局共用一个 percentile；O2 逐层打开 fake quant 并搜索；O3 在全量化状态下逐层坐标下降">
+    <!-- O1 -->
+    <text x="16" y="40" class="t t-b">O1　全局 percentile</text>
+    <text x="16" y="60" class="t-s">所有层共用同一个候选 key，</text>
+    <text x="16" y="76" class="t-s">62 个 key 各评估一次，取最优。</text>
+    <text x="16" y="92" class="t-s">都不如初始值时保留原 scale。</text>
+    <g>
+      <rect x="250" y="42" width="64" height="40" rx="4" class="bx-quant"/><text x="282" y="66" class="t t-c">L1</text>
+      <rect x="336" y="42" width="64" height="40" rx="4" class="bx-quant"/><text x="368" y="66" class="t t-c">L2</text>
+      <rect x="422" y="42" width="64" height="40" rx="4" class="bx-quant"/><text x="454" y="66" class="t t-c">L3</text>
+      <rect x="508" y="42" width="64" height="40" rx="4" class="bx-quant"/><text x="540" y="66" class="t t-c">L4</text>
+      <rect x="594" y="42" width="64" height="40" rx="4" class="bx-quant"/><text x="626" y="66" class="t t-c">L5</text>
+      <rect x="680" y="42" width="64" height="40" rx="4" class="bx-quant"/><text x="712" y="66" class="t t-c">L6</text>
+      <line x1="314" y1="62" x2="335" y2="62" class="ln" marker-end="url(#arr)"/><line x1="400" y1="62" x2="421" y2="62" class="ln" marker-end="url(#arr)"/>
+      <line x1="486" y1="62" x2="507" y2="62" class="ln" marker-end="url(#arr)"/><line x1="572" y1="62" x2="593" y2="62" class="ln" marker-end="url(#arr)"/>
+      <line x1="658" y1="62" x2="679" y2="62" class="ln" marker-end="url(#arr)"/><line x1="744" y1="62" x2="771" y2="62" class="ln" marker-end="url(#arr)"/>
+      <rect x="772" y="42" width="112" height="40" rx="4" class="bx"/>
+      <text x="828" y="59" class="t-s t-c t-ink">误差 = 1 − cos</text><text x="828" y="75" class="t-s t-c">对照浮点输出</text>
+      <text x="282" y="98" class="t-s t-c">p</text><text x="368" y="98" class="t-s t-c">p</text><text x="454" y="98" class="t-s t-c">p</text>
+      <text x="540" y="98" class="t-s t-c">p</text><text x="626" y="98" class="t-s t-c">p</text><text x="712" y="98" class="t-s t-c">p</text>
+      <text x="497" y="30" class="t-s t-c">每次整体换成同一个 p</text>
+    </g>
+    <line x1="16" y1="118" x2="884" y2="118" class="ln-m ln-thin"/>
+
+    <!-- O2 -->
+    <text x="16" y="156" class="t t-b">O2　逐层打开量化</text>
+    <text x="16" y="176" class="t-s">先把所有层的 fake quant 关掉，</text>
+    <text x="16" y="192" class="t-s">每打开一层，就为它搜 62 个候选。</text>
+    <text x="16" y="208" class="t-s">一趟结束误差没变差才采纳。</text>
+    <g>
+      <rect x="250" y="158" width="64" height="40" rx="4" class="bx-float"/><text x="282" y="182" class="t t-c">L1</text>
+      <rect x="336" y="158" width="64" height="40" rx="4" class="bx-float"/><text x="368" y="182" class="t t-c">L2</text>
+      <rect x="422" y="158" width="64" height="40" rx="4" class="bx-float"/><text x="454" y="182" class="t t-c">L3</text>
+      <rect x="508" y="158" width="64" height="40" rx="4" class="bx-warn bx-hi"/><text x="540" y="182" class="t t-c">L4</text>
+      <rect x="594" y="158" width="64" height="40" rx="4" class="bx-quant"/><text x="626" y="182" class="t t-c">L5</text>
+      <rect x="680" y="158" width="64" height="40" rx="4" class="bx-quant"/><text x="712" y="182" class="t t-c">L6</text>
+      <line x1="314" y1="178" x2="335" y2="178" class="ln" marker-end="url(#arr)"/><line x1="400" y1="178" x2="421" y2="178" class="ln" marker-end="url(#arr)"/>
+      <line x1="486" y1="178" x2="507" y2="178" class="ln" marker-end="url(#arr)"/><line x1="572" y1="178" x2="593" y2="178" class="ln" marker-end="url(#arr)"/>
+      <line x1="658" y1="178" x2="679" y2="178" class="ln" marker-end="url(#arr)"/><line x1="744" y1="178" x2="771" y2="178" class="ln" marker-end="url(#arr)"/>
+      <rect x="772" y="158" width="112" height="40" rx="4" class="bx"/>
+      <text x="828" y="175" class="t-s t-c t-ink">误差 = 1 − cos</text><text x="828" y="191" class="t-s t-c">对照浮点输出</text>
+      <text x="282" y="214" class="t-s t-c">FQ 关</text><text x="368" y="214" class="t-s t-c">FQ 关</text><text x="454" y="214" class="t-s t-c">FQ 关</text>
+      <text x="540" y="214" class="t-s t-c t-warn">搜索中</text><text x="626" y="214" class="t-s t-c">已定</text><text x="712" y="214" class="t-s t-c">已定</text>
+      <line x1="744" y1="146" x2="252" y2="146" class="ln-m" marker-end="url(#arr-m)"/>
+      <text x="497" y="140" class="t-s t-c">第一趟：输出 → 输入（图示为这一趟进行到 L4）；第二趟全部关掉后再按输入 → 输出重做</text>
+    </g>
+    <line x1="16" y1="234" x2="884" y2="234" class="ln-m ln-thin"/>
+
+    <!-- O3 -->
+    <text x="16" y="272" class="t t-b">O3　全量化下坐标下降</text>
+    <text x="16" y="292" class="t-s">所有层保持量化，一次只动一层，</text>
+    <text x="16" y="308" class="t-s">取到最优后立即生效。</text>
+    <text x="16" y="324" class="t-s">逆序一趟，再正序一趟。</text>
+    <g>
+      <rect x="250" y="274" width="64" height="40" rx="4" class="bx-quant"/><text x="282" y="298" class="t t-c">L1</text>
+      <rect x="336" y="274" width="64" height="40" rx="4" class="bx-quant"/><text x="368" y="298" class="t t-c">L2</text>
+      <rect x="422" y="274" width="64" height="40" rx="4" class="bx-warn bx-hi"/><text x="454" y="298" class="t t-c">L3</text>
+      <rect x="508" y="274" width="64" height="40" rx="4" class="bx-quant"/><text x="540" y="298" class="t t-c">L4</text>
+      <rect x="594" y="274" width="64" height="40" rx="4" class="bx-quant"/><text x="626" y="298" class="t t-c">L5</text>
+      <rect x="680" y="274" width="64" height="40" rx="4" class="bx-quant"/><text x="712" y="298" class="t t-c">L6</text>
+      <line x1="314" y1="294" x2="335" y2="294" class="ln" marker-end="url(#arr)"/><line x1="400" y1="294" x2="421" y2="294" class="ln" marker-end="url(#arr)"/>
+      <line x1="486" y1="294" x2="507" y2="294" class="ln" marker-end="url(#arr)"/><line x1="572" y1="294" x2="593" y2="294" class="ln" marker-end="url(#arr)"/>
+      <line x1="658" y1="294" x2="679" y2="294" class="ln" marker-end="url(#arr)"/><line x1="744" y1="294" x2="771" y2="294" class="ln" marker-end="url(#arr)"/>
+      <rect x="772" y="274" width="112" height="40" rx="4" class="bx"/>
+      <text x="828" y="291" class="t-s t-c t-ink">误差 = 1 − cos</text><text x="828" y="307" class="t-s t-c">对照浮点输出</text>
+      <text x="282" y="330" class="t-s t-c">FQ 开</text><text x="368" y="330" class="t-s t-c">FQ 开</text><text x="454" y="330" class="t-s t-c t-warn">搜索中</text>
+      <text x="540" y="330" class="t-s t-c">FQ 开</text><text x="626" y="330" class="t-s t-c">FQ 开</text><text x="712" y="330" class="t-s t-c">FQ 开</text>
+    </g>
+    <text x="16" y="360" class="t-s">每一级结束都会保存 O1 / O2 / O3 各自的结果，可以单独取出某一级的结果做评测。</text>
+  </svg></div>
+    <div class="slide-note">
+      <p>O1 给出一个全局起点。O2 让每一层在“下游已量化、上游仍是浮点”的条件下各自找最优，避免上游误差干扰判断。O3 在全部量化的部署状态下做最后的逐层修正。</p>
+      <pre class="slide-formula">s* = argmax_s  sim( f_float(x), f_quant(x; s) )</pre>
+    </div>
+  </section>
+  <section class="slide" id="s7">
+    <header class="slide-head"><span class="slide-no">07 / 15</span><span class="slide-stage">阶段 4 · Auto Quant v2</span>
+      <h2>Auto Quant v2：用梯度学习权重与激活的 scale</h2></header>
+    <div class="deck-fig"><svg viewBox="0 0 900 310" role="img" aria-label="Auto Quant v2：浮点模型输出作为目标，梯度只回传到 QAT 模型的权重 scale 与激活 scale">
+    <rect x="20" y="120" width="112" height="52" rx="4" class="bx"/>
+    <text x="76" y="142" class="t t-c">N 帧输入</text><text x="76" y="160" class="t-s t-c">.tensor 缓存</text>
+
+    <rect x="200" y="30" width="380" height="60" rx="4" class="bx-float"/>
+    <text x="390" y="56" class="t t-c t-b">浮点模型</text><text x="390" y="75" class="t-s t-c">eval，只在开始时跑一遍</text>
+    <rect x="650" y="30" width="112" height="60" rx="4" class="bx-float"/>
+    <text x="706" y="56" class="t t-c">浮点输出</text><text x="706" y="75" class="t-s t-c">缓存，作为目标</text>
+
+    <rect x="200" y="172" width="380" height="112" rx="4" class="bx"/>
+    <text x="214" y="192" class="t t-b">QAT 模型</text><text x="282" y="192" class="t-s">所有模块 eval，权重冻结</text>
+    <rect x="214" y="212" width="52" height="40" rx="4" class="bx-frozen"/><text x="240" y="237" class="t t-c">W</text>
+    <rect x="286" y="212" width="78" height="40" rx="4" class="bx-learn"/><text x="325" y="237" class="t t-c">FQ · s<tspan dy="4" font-size="10">w</tspan></text>
+    <rect x="384" y="212" width="86" height="40" rx="4" class="bx-frozen"/><text x="427" y="237" class="t t-c">Conv/Linear</text>
+    <rect x="490" y="212" width="78" height="40" rx="4" class="bx-learn"/><text x="529" y="237" class="t t-c">FQ · s<tspan dy="4" font-size="10">a</tspan></text>
+    <line x1="266" y1="232" x2="285" y2="232" class="ln" marker-end="url(#arr)"/>
+    <line x1="364" y1="232" x2="383" y2="232" class="ln" marker-end="url(#arr)"/>
+    <line x1="470" y1="232" x2="489" y2="232" class="ln" marker-end="url(#arr)"/>
+    <text x="390" y="272" class="t-s t-c">每一层都是这个结构；绿色节点里的 scale 是唯一会变的量</text>
+
+    <rect x="650" y="198" width="112" height="60" rx="4" class="bx-quant"/>
+    <text x="706" y="233" class="t t-c">量化输出</text>
+
+    <rect x="792" y="114" width="96" height="60" rx="4" class="bx-accent"/>
+    <text x="840" y="140" class="t t-c t-b">Σ (1 − cos)</text><text x="840" y="159" class="t-s t-c">逐输出求和</text>
+
+    <path d="M132,136 L166,136 L166,60 L199,60" class="ln" marker-end="url(#arr)"/>
+    <path d="M132,156 L166,156 L166,228 L199,228" class="ln" marker-end="url(#arr)"/>
+    <line x1="580" y1="60" x2="649" y2="60" class="ln" marker-end="url(#arr)"/>
+    <line x1="580" y1="228" x2="649" y2="228" class="ln" marker-end="url(#arr)"/>
+    <path d="M762,60 L840,60 L840,113" class="ln" marker-end="url(#arr)"/>
+    <path d="M762,228 L840,228 L840,175" class="ln" marker-end="url(#arr)"/>
+
+    <path d="M791,144 L529,144 L529,211" class="ln-learn ln-dash" marker-end="url(#arr-l)"/>
+    <path d="M529,144 L325,144 L325,211" class="ln-learn ln-dash" marker-end="url(#arr-l)"/>
+    <text x="650" y="136" class="t-s t-c t-learn">梯度只更新 scale</text>
+  </svg></div>
+    <div class="slide-note">
+      <p>浮点模型相当于一个只跑一次的 teacher。量化模型里除了 scale 以外的参数全部冻结，scale 变成可学习的参数，由梯度更新，目标是贴住浮点模型的输出和中间特征。</p>
+      <pre class="slide-formula">x̂ = round(clamp(x / s, q_min, q_max)) · s        s ← s − η · ∂L/∂s（取整按直通估计求导）</pre>
+    </div>
+  </section>
+  <section class="slide" id="s8">
+    <header class="slide-head"><span class="slide-no">08 / 15</span><span class="slide-stage">阶段 5 · Ada Auto Quant v4</span>
+      <h2>Ada Auto Quant v4：先均衡，再学 scale，最后逐级放开权重</h2></header>
+    <div class="deck-fig"><svg viewBox="0 0 960 206" role="img" aria-label="auto_quantv4 的执行顺序：转 QAT 模型、LayerNorm-Linear 融合、CLE、三阶段 scale 学习、AdaWeight 九级">
+    <rect x="12" y="50" width="136" height="64" rx="4" class="bx"/>
+    <text x="80" y="77" class="t t-c t-b">转成 QAT 模型</text><text x="80" y="97" class="t-s t-c">LSQ 适配，同 v2</text>
+    <rect x="170" y="50" width="136" height="64" rx="4" class="bx-float"/>
+    <text x="238" y="77" class="t t-c t-b">LN–Linear 融合</text><text x="238" y="97" class="t-s t-c">γ、β 并入 Linear</text>
+    <rect x="328" y="50" width="136" height="64" rx="4" class="bx-float"/>
+    <text x="396" y="77" class="t t-c t-b">跨层均衡 CLE</text><text x="396" y="97" class="t-s t-c">相邻层通道幅值拉平</text>
+    <rect x="486" y="50" width="136" height="64" rx="4" class="bx-learn"/>
+    <text x="554" y="77" class="t t-c t-b">三阶段 scale 学习</text><text x="554" y="97" class="t-s t-c">权重 → 激活 → 联合</text>
+    <rect x="644" y="50" width="136" height="64" rx="4" class="bx-quant"/>
+    <text x="712" y="77" class="t t-c t-b">AdaWeight</text><text x="712" y="97" class="t-s t-c">权重在 ±k·s 内移动</text>
+    <rect x="802" y="50" width="136" height="64" rx="4" class="bx"/>
+    <text x="870" y="77" class="t t-c t-b">QAT 模型</text><text x="870" y="97" class="t-s t-c">评测 / 导出</text>
+
+    <line x1="148" y1="82" x2="169" y2="82" class="ln" marker-end="url(#arr)"/>
+    <line x1="306" y1="82" x2="327" y2="82" class="ln" marker-end="url(#arr)"/>
+    <line x1="464" y1="82" x2="485" y2="82" class="ln" marker-end="url(#arr)"/>
+    <line x1="622" y1="82" x2="643" y2="82" class="ln" marker-end="url(#arr)"/>
+    <line x1="780" y1="82" x2="801" y2="82" class="ln" marker-end="url(#arr)"/>
+    <path d="M690,50 C690,14 734,14 734,49" class="ln-quant" marker-end="url(#arr-q)"/>
+    <text x="712" y="14" class="t-s t-c t-quant">k = 1, 2, …, 9</text>
+
+    <text x="80" y="134" class="t-mono t-c">O0</text>
+    <text x="238" y="134" class="t-mono t-c">O1_5</text>
+    <text x="396" y="134" class="t-mono t-c">O1</text>
+    <text x="554" y="134" class="t-mono t-c">O2a · O2b · O2c</text>
+    <text x="712" y="134" class="t-mono t-c">O3_l1 … O3_l9</text>
+
+    <path d="M170,152 L170,160 L464,160 L464,152" class="ln-float"/>
+    <text x="317" y="180" class="t-s t-c t-float">等价变换：浮点函数不变</text>
+    <path d="M486,152 L486,160 L622,160 L622,152" class="ln-learn"/>
+    <text x="554" y="180" class="t-s t-c t-learn">只改 scale</text>
+    <path d="M644,152 L644,160 L780,160 L780,152" class="ln-quant"/>
+    <text x="712" y="180" class="t-s t-c t-quant">改权重数值</text>
+    <text x="80" y="180" class="t-s t-c">保存的中间权重后缀</text>
+    <line x1="80" y1="166" x2="80" y2="142" class="ln-m" marker-end="url(#arr-m)"/>
+  </svg></div>
+    <div class="slide-note">
+      <p>每一步结束都保存结果，并记录与浮点输出的相似度，所以可以逐步核对每一步带来的收益。</p>
+    </div>
+  </section>
+  <section class="slide" id="s9">
+    <header class="slide-head"><span class="slide-no">09 / 15</span><span class="slide-stage">阶段 5 · Ada Auto Quant v4</span>
+      <h2>跨层均衡（CLE）：把通道间的差异在两层之间摊平</h2></header>
+    <div class="deck-fig"><svg viewBox="0 0 900 318" role="img" aria-label="CLE 前后相邻两层各通道权重最大值的对比：均衡后两层同一通道的幅值相等，通道间差异大幅缩小">
+    <text x="200" y="26" class="t t-c t-b">均衡前</text>
+    <text x="680" y="26" class="t t-c t-b">均衡后</text>
+
+    <!-- A before -->
+    <line x1="30" y1="240" x2="190" y2="240" class="ln"/>
+    <rect x="40" y="220" width="26" height="20" class="fl-accent"/><rect x="78" y="150" width="26" height="90" class="fl-accent"/>
+    <rect x="116" y="205" width="26" height="35" class="fl-accent"/><rect x="154" y="100" width="26" height="140" class="fl-accent"/>
+    <text x="53" y="256" class="t-s t-c">c1</text><text x="91" y="256" class="t-s t-c">c2</text><text x="129" y="256" class="t-s t-c">c3</text><text x="167" y="256" class="t-s t-c">c4</text>
+    <text x="53" y="214" class="t-s t-c">20</text><text x="91" y="144" class="t-s t-c">90</text><text x="129" y="199" class="t-s t-c">35</text><text x="167" y="94" class="t-s t-c">140</text>
+    <text x="110" y="278" class="t t-c">A 层输出通道</text><text x="110" y="296" class="t-s t-c">max|W_A[i]|</text>
+
+    <!-- B before -->
+    <line x1="210" y1="240" x2="370" y2="240" class="ln"/>
+    <rect x="220" y="120" width="26" height="120" class="fl-quant"/><rect x="258" y="210" width="26" height="30" class="fl-quant"/>
+    <rect x="296" y="140" width="26" height="100" class="fl-quant"/><rect x="334" y="220" width="26" height="20" class="fl-quant"/>
+    <text x="233" y="256" class="t-s t-c">c1</text><text x="271" y="256" class="t-s t-c">c2</text><text x="309" y="256" class="t-s t-c">c3</text><text x="347" y="256" class="t-s t-c">c4</text>
+    <text x="233" y="114" class="t-s t-c">120</text><text x="271" y="204" class="t-s t-c">30</text><text x="309" y="134" class="t-s t-c">100</text><text x="347" y="214" class="t-s t-c">20</text>
+    <text x="290" y="278" class="t t-c">B 层输入通道</text><text x="290" y="296" class="t-s t-c">max|W_B[:, i]|</text>
+    <text x="290" y="72" class="t-s t-c t-warn">c4 只有 c1 的 1/6，</text><text x="290" y="88" class="t-s t-c t-warn">却与它共用输出通道的 scale</text>
+
+    <!-- arrow -->
+    <line x1="392" y1="160" x2="496" y2="160" class="ln" marker-end="url(#arr)"/>
+    <text x="444" y="130" class="t-s t-c">A 第 i 行 ÷ r</text>
+    <text x="444" y="148" class="t-s t-c">B 第 i 列 × r</text>
+    <text x="444" y="182" class="t-s t-c">r = √(A ÷ B)</text>
+    <text x="444" y="200" class="t-s t-c">0.41 · 1.73 · 0.59 · 2.65</text>
+
+    <!-- A after -->
+    <line x1="510" y1="240" x2="670" y2="240" class="ln"/>
+    <rect x="520" y="191" width="26" height="49" class="fl-accent"/><rect x="558" y="188" width="26" height="52" class="fl-accent"/>
+    <rect x="596" y="181" width="26" height="59" class="fl-accent"/><rect x="634" y="187" width="26" height="53" class="fl-accent"/>
+    <text x="533" y="256" class="t-s t-c">c1</text><text x="571" y="256" class="t-s t-c">c2</text><text x="609" y="256" class="t-s t-c">c3</text><text x="647" y="256" class="t-s t-c">c4</text>
+    <text x="533" y="185" class="t-s t-c">49</text><text x="571" y="182" class="t-s t-c">52</text><text x="609" y="175" class="t-s t-c">59</text><text x="647" y="181" class="t-s t-c">53</text>
+    <text x="590" y="278" class="t t-c">A 层输出通道</text>
+
+    <!-- B after -->
+    <line x1="690" y1="240" x2="850" y2="240" class="ln"/>
+    <rect x="700" y="191" width="26" height="49" class="fl-quant"/><rect x="738" y="188" width="26" height="52" class="fl-quant"/>
+    <rect x="776" y="181" width="26" height="59" class="fl-quant"/><rect x="814" y="187" width="26" height="53" class="fl-quant"/>
+    <text x="713" y="256" class="t-s t-c">c1</text><text x="751" y="256" class="t-s t-c">c2</text><text x="789" y="256" class="t-s t-c">c3</text><text x="827" y="256" class="t-s t-c">c4</text>
+    <text x="713" y="185" class="t-s t-c">49</text><text x="751" y="182" class="t-s t-c">52</text><text x="789" y="175" class="t-s t-c">59</text><text x="827" y="181" class="t-s t-c">53</text>
+    <text x="770" y="278" class="t t-c">B 层输入通道</text>
+    <text x="680" y="72" class="t-s t-c t-learn">两层同一通道幅值相等（几何平均），</text><text x="680" y="88" class="t-s t-c t-learn">通道间最大差距从 7 倍降到 1.2 倍</text>
+  </svg></div>
+    <div class="slide-note">
+      <p>权重量化器按输出通道给 scale，所以 A 层各输出通道之间的差异它能处理；处理不了的是 B 层同一输出通道内、各输入通道之间的差异。CLE 按通道一除一乘，网络的浮点输出不变。</p>
+      <pre class="slide-formula">r1ᵢ = max|W_A[i]|    r2ᵢ = max|W_B[:, i]|    cᵢ = √(r1ᵢ / r2ᵢ)
+W_A[i] ← W_A[i] / cᵢ        W_B[:, i] ← W_B[:, i] · cᵢ</pre>
+    </div>
+  </section>
+  <section class="slide" id="s10">
+    <header class="slide-head"><span class="slide-no">10 / 15</span><span class="slide-stage">阶段 5 · Ada Auto Quant v4</span>
+      <h2>AdaWeight：可调范围逐级扩大的权重微调</h2></header>
+    <div class="deck-fig"><svg viewBox="0 0 900 322" role="img" aria-label="AdaWeight 逐级放宽：第 k 级允许权重在当前值左右各 k 个量化步长内移动，每级结束后把偏移并入权重，下一级以新位置为中心">
+    <text x="80" y="24" class="t-s">权重数值轴：相邻刻度相差 1 个量化步长 s</text>
+    <!-- k=1 -->
+    <text x="16" y="74" class="t t-b">k = 1</text>
+    <rect x="389" y="62" width="72" height="16" rx="3" class="bx-learn"/>
+    <line x1="80" y1="70" x2="800" y2="70" class="ln-m ln-thin"/>
+    <line x1="79" y1="70" x2="801" y2="70" stroke-dasharray="2 34" class="st-muted tick-s"/>
+    <circle cx="425" cy="70" r="4.5" class="bx"/><circle cx="446" cy="70" r="4.5" class="fl-quant"/>
+    <text x="816" y="74" class="t-s">± 1 s</text>
+    <!-- k=2 -->
+    <text x="16" y="124" class="t t-b">k = 2</text>
+    <rect x="374" y="112" width="144" height="16" rx="3" class="bx-learn"/>
+    <line x1="80" y1="120" x2="800" y2="120" class="ln-m ln-thin"/>
+    <line x1="79" y1="120" x2="801" y2="120" stroke-dasharray="2 34" class="st-muted tick-s"/>
+    <circle cx="446" cy="120" r="4.5" class="bx"/><circle cx="470" cy="120" r="4.5" class="fl-quant"/>
+    <text x="816" y="124" class="t-s">± 2 s</text>
+    <!-- k=3 -->
+    <text x="16" y="174" class="t t-b">k = 3</text>
+    <rect x="362" y="162" width="216" height="16" rx="3" class="bx-learn"/>
+    <line x1="80" y1="170" x2="800" y2="170" class="ln-m ln-thin"/>
+    <line x1="79" y1="170" x2="801" y2="170" stroke-dasharray="2 34" class="st-muted tick-s"/>
+    <circle cx="470" cy="170" r="4.5" class="bx"/><circle cx="459" cy="170" r="4.5" class="fl-quant"/>
+    <text x="816" y="174" class="t-s">± 3 s</text>
+
+    <text x="440" y="206" class="t t-c t-muted">⋮</text>
+    <!-- k=9 -->
+    <text x="16" y="244" class="t t-b">k = 9</text>
+    <rect x="134" y="232" width="648" height="16" rx="3" class="bx-learn"/>
+    <line x1="80" y1="240" x2="800" y2="240" class="ln-m ln-thin"/>
+    <line x1="79" y1="240" x2="801" y2="240" stroke-dasharray="2 34" class="st-muted tick-s"/>
+    <circle cx="458" cy="240" r="4.5" class="bx"/><circle cx="451" cy="240" r="4.5" class="fl-quant"/>
+    <text x="816" y="244" class="t-s">± 9 s</text>
+
+    <rect x="80" y="276" width="28" height="14" rx="3" class="bx-learn"/><text x="116" y="288" class="t-s">本级允许的移动范围</text>
+    <circle cx="262" cy="283" r="4.5" class="bx"/><text x="274" y="288" class="t-s">本级开始时的权重</text>
+    <circle cx="408" cy="283" r="4.5" class="fl-quant"/><text x="420" y="288" class="t-s">本级结束、偏移并入后的权重</text>
+    <text x="80" y="312" class="t-s">下一级以上一级的结果为中心重新开始，α 归零，范围加宽一个步长。</text>
+  </svg></div>
+    <div class="slide-note">
+      <p>给每个权重配一个可学习的偏移，先加偏移再量化；每一级只有 α 有梯度。k = 1 时权重最多移到相邻一格，解决的是取整方向；k 逐级增大到 9，相当于在量化约束下对权重做小幅再训练。</p>
+      <pre class="slide-formula">offset = k · (2 · sigmoid(α) − 1) · s        w_q = FakeQuant(w + offset)，offset ∈ (−k·s, +k·s)</pre>
+    </div>
+  </section>
+  <section class="slide" id="s11">
+    <header class="slide-head"><span class="slide-no">11 / 15</span><span class="slide-stage">阶段 6 · QAT</span>
+      <h2>普通 QAT：前向量化，反向直通</h2></header>
+    <div class="deck-fig"><svg viewBox="0 0 900 306" role="img" aria-label="QAT 的一个训练步：前向时权重和激活经过 fake quant，反向时把取整当作恒等，梯度传回浮点权重；LSQ 打开时 scale 也被更新">
+    <rect x="24" y="44" width="96" height="56" rx="4" class="bx-learn"/>
+    <text x="72" y="68" class="t t-b t-c">权重 W</text><text x="72" y="87" class="t-s t-c">浮点，可训练</text>
+    <rect x="156" y="44" width="124" height="56" rx="4" class="bx-quant"/>
+    <text x="218" y="68" class="t t-b t-c">FakeQuant</text><text x="218" y="87" class="t-s t-c">round(W / s) · s</text>
+    <rect x="316" y="44" width="112" height="56" rx="4" class="bx"/>
+    <text x="372" y="77" class="t t-c">Conv / Linear</text>
+    <rect x="464" y="44" width="124" height="56" rx="4" class="bx-quant"/>
+    <text x="526" y="68" class="t t-b t-c">FakeQuant</text><text x="526" y="87" class="t-s t-c">激活</text>
+    <rect x="624" y="44" width="84" height="56" rx="4" class="bx bx-dash"/>
+    <text x="666" y="77" class="t t-c">后续各层</text>
+    <rect x="744" y="44" width="132" height="56" rx="4" class="bx-accent"/>
+    <text x="810" y="68" class="t t-b t-c">任务 loss</text><text x="810" y="87" class="t-s t-c">对照标签</text>
+    <line x1="120" y1="72" x2="155" y2="72" class="ln" marker-end="url(#arr)"/>
+    <line x1="280" y1="72" x2="315" y2="72" class="ln" marker-end="url(#arr)"/>
+    <line x1="428" y1="72" x2="463" y2="72" class="ln" marker-end="url(#arr)"/>
+    <line x1="588" y1="72" x2="623" y2="72" class="ln" marker-end="url(#arr)"/>
+    <line x1="708" y1="72" x2="743" y2="72" class="ln" marker-end="url(#arr)"/>
+    <text x="24" y="28" class="t-s">前向：数值先落到量化网格上再参与计算，loss 看到的就是量化后的结果</text>
+
+    <path d="M810,100 L810,150 L72,150 L72,101" class="ln-learn ln-dash" marker-end="url(#arr-l)"/>
+    <line x1="218" y1="150" x2="218" y2="101" class="ln-learn ln-dash" marker-end="url(#arr-l)"/>
+    <line x1="526" y1="150" x2="526" y2="101" class="ln-learn ln-dash" marker-end="url(#arr-l)"/>
+    <text x="440" y="170" class="t-s t-c t-learn">反向：取整按恒等处理，梯度一路传回权重；LSQ 打开时两个量化器的 scale 也得到梯度</text>
+
+    <!-- inset -->
+    <line x1="60" y1="290" x2="250" y2="290" class="ln-m"/><line x1="60" y1="290" x2="60" y2="196" class="ln-m"/>
+    <path d="M60,290 h24 v-14 h24 v-14 h24 v-14 h24 v-14 h24 v-14 h24 v-14 h24" class="ln-quant"/>
+    <line x1="60" y1="290" x2="228" y2="206" class="ln-learn ln-dash"/>
+    <text x="268" y="232" class="t-s t-quant">前向用阶梯：真实的取整</text>
+    <text x="268" y="252" class="t-s t-learn">反向用直线：阶梯的导数处处为 0，没法训练，</text>
+    <text x="268" y="270" class="t-s t-learn">所以把它当作斜率为 1 的直线来求导（STE）</text>
+  </svg></div>
+    <div class="slide-note">
+      <p>被训练的始终是浮点权重，fake quant 只在前向时把它投影到网格上。训练结束后，权重自然靠近网格点，或者移动到取整误差对输出影响小的位置。</p>
+      <pre class="slide-formula">前向：ŵ = FQ(w)        反向：∂L/∂w ≈ ∂L/∂ŵ</pre>
+    </div>
+  </section>
+  <section class="slide" id="s12">
+    <header class="slide-head"><span class="slide-no">12 / 15</span><span class="slide-stage">阶段 7 · 带蒸馏的 QAT</span>
+      <h2>带蒸馏的 QAT：让量化模型逐层贴住浮点模型</h2></header>
+    <div class="deck-fig"><svg viewBox="0 0 900 330" role="img" aria-label="蒸馏 QAT：同一份输入分别经过冻结的浮点路径和可训练的量化路径，在 backbone、neck、head 三处计算蒸馏 loss，可选地再加任务 loss">
+    <rect x="20" y="135" width="96" height="50" rx="4" class="bx"/>
+    <text x="68" y="156" class="t t-c">同一份输入</text><text x="68" y="174" class="t-s t-c">data_convert</text>
+
+    <text x="170" y="26" class="t-s t-float">teacher：部署结构的浮点实现，浮点，eval + no_grad，不更新</text>
+    <rect x="170" y="36" width="130" height="50" rx="4" class="bx-float"/><text x="235" y="66" class="t t-c">backbone</text>
+    <rect x="350" y="36" width="130" height="50" rx="4" class="bx-float"/><text x="415" y="66" class="t t-c">neck / BEV</text>
+    <rect x="530" y="36" width="130" height="50" rx="4" class="bx-float"/><text x="595" y="66" class="t t-c">head</text>
+    <line x1="300" y1="61" x2="349" y2="61" class="ln-float" marker-end="url(#arr-f)"/>
+    <line x1="480" y1="61" x2="529" y2="61" class="ln-float" marker-end="url(#arr-f)"/>
+    <line x1="660" y1="61" x2="700" y2="61" class="ln-float"/>
+
+    <text x="170" y="306" class="t-s t-quant">student：量化模型，带 fake quant，被训练</text>
+    <rect x="170" y="236" width="130" height="50" rx="4" class="bx-quant"/><text x="235" y="266" class="t t-c">backbone</text>
+    <rect x="350" y="236" width="130" height="50" rx="4" class="bx-quant"/><text x="415" y="266" class="t t-c">neck / BEV</text>
+    <rect x="530" y="236" width="130" height="50" rx="4" class="bx-quant"/><text x="595" y="266" class="t t-c">head</text>
+    <line x1="300" y1="261" x2="349" y2="261" class="ln-quant" marker-end="url(#arr-q)"/>
+    <line x1="480" y1="261" x2="529" y2="261" class="ln-quant" marker-end="url(#arr-q)"/>
+    <line x1="660" y1="261" x2="700" y2="261" class="ln-quant"/>
+
+    <path d="M116,150 L142,150 L142,61 L169,61" class="ln" marker-end="url(#arr)"/>
+    <path d="M116,170 L142,170 L142,261 L169,261" class="ln" marker-end="url(#arr)"/>
+
+    <circle cx="325" cy="160" r="17" class="bx-accent"/><text x="325" y="165" class="t t-c t-b">L1</text>
+    <circle cx="505" cy="160" r="17" class="bx-accent"/><text x="505" y="165" class="t t-c t-b">L2</text>
+    <circle cx="700" cy="160" r="17" class="bx-accent"/><text x="700" y="165" class="t t-c t-b">L3</text>
+    <line x1="325" y1="61" x2="325" y2="142" class="ln-float ln-dash" marker-end="url(#arr-f)"/>
+    <line x1="325" y1="261" x2="325" y2="178" class="ln-quant ln-dash" marker-end="url(#arr-q)"/>
+    <line x1="505" y1="61" x2="505" y2="142" class="ln-float ln-dash" marker-end="url(#arr-f)"/>
+    <line x1="505" y1="261" x2="505" y2="178" class="ln-quant ln-dash" marker-end="url(#arr-q)"/>
+    <line x1="700" y1="61" x2="700" y2="142" class="ln-float ln-dash" marker-end="url(#arr-f)"/>
+    <line x1="700" y1="261" x2="700" y2="178" class="ln-quant ln-dash" marker-end="url(#arr-q)"/>
+    <text x="347" y="130" class="t-s">backbone 特征</text><text x="347" y="200" class="t-s">归一化 MSE</text>
+    <text x="527" y="130" class="t-s">中间与时序特征</text><text x="527" y="200" class="t-s">MSE 或 CWD</text>
+    <text x="722" y="130" class="t-s">各 head 输出</text><text x="722" y="200" class="t-s">按输出类型设计</text>
+
+    <rect x="770" y="236" width="116" height="50" rx="4" class="bx bx-dash"/>
+    <text x="828" y="257" class="t t-c">任务 loss</text><text x="828" y="275" class="t-s t-c">可选，对照标签</text>
+    <line x1="700" y1="261" x2="769" y2="261" class="ln-quant" marker-end="url(#arr-q)"/>
+    <rect x="770" y="36" width="116" height="50" rx="4" class="bx-accent"/>
+    <text x="828" y="57" class="t t-b t-c">总 loss</text><text x="828" y="75" class="t-s t-c">Σ λ·L (+ 任务)</text>
+    <line x1="828" y1="236" x2="828" y2="87" class="ln ln-dash" marker-end="url(#arr)"/>
+  </svg></div>
+    <div class="slide-note">
+      <p>teacher 和 student 是同一个模型上的两条路径：一条是与部署图结构一致的浮点实现，一条是它的量化版本，所以两边的中间张量可以一一对应。三处蒸馏 loss 加权求和，与可选的任务 loss 一起，只更新 student。</p>
+      <pre class="slide-formula">L = λ₁·L₁ + λ₂·L₂ + λ₃·L₃ (+ L_task)</pre>
+    </div>
+  </section>
+  <section class="slide" id="s13">
+    <header class="slide-head"><span class="slide-no">13 / 15</span><span class="slide-stage">阶段 8 · 浮点对齐的 QAT</span>
+      <h2>浮点对齐的 QAT：参数归浮点模型所有</h2></header>
+    <div class="deck-fig"><svg viewBox="0 0 960 364" role="img" aria-label="左：普通 QAT 直接训练部署图里融合后的权重。右：浮点对齐 QAT 只优化浮点模型的原始参数，每一步由它们现算出部署图需要的权重，经过部署位置上的量化器，梯度回到浮点参数">
+    <text x="210" y="24" class="t t-b t-c">普通 QAT</text>
+    <rect x="40" y="40" width="340" height="186" rx="4" class="bx-band"/>
+    <text x="56" y="62" class="t t-b">FX 部署图：整张图被训练</text>
+    <rect x="56" y="76" width="136" height="50" rx="4" class="bx-learn"/>
+    <text x="124" y="97" class="t t-c">融合后的权重</text><text x="124" y="115" class="t-s t-c">W·γ/σ，可训练</text>
+    <rect x="224" y="76" width="140" height="50" rx="4" class="bx-quant"/>
+    <text x="294" y="106" class="t t-c">FakeQuant → 算子</text>
+    <line x1="192" y1="101" x2="223" y2="101" class="ln" marker-end="url(#arr)"/>
+    <text x="56" y="154" class="t-s">BN 已折进权重，不再是独立的层</text>
+    <text x="56" y="176" class="t-s">LayerNorm 的增益已折进后面的 Linear</text>
+    <text x="56" y="198" class="t-s">去噪 query、dropout 等训练专用计算不在图里</text>
+    <rect x="40" y="246" width="340" height="88" rx="4" class="bx bx-dash"/>
+    <text x="56" y="270" class="t-s">优化器新建，动量从零开始</text>
+    <text x="56" y="292" class="t-s">学习率取浮点的 1/100 到 1/1000</text>
+    <text x="56" y="314" class="t-s">loss 常换成蒸馏与任务 loss 的组合</text>
+
+    <line x1="420" y1="12" x2="420" y2="352" class="ln-m ln-dash"/>
+
+    <text x="700" y="24" class="t t-b t-c">浮点对齐 QAT</text>
+    <rect x="470" y="40" width="460" height="100" rx="4" class="bx-learn"/>
+    <text x="486" y="62" class="t t-b">float_source：浮点模型，唯一被优化的对象</text>
+    <rect x="486" y="76" width="98" height="48" rx="4" class="bx"/><text x="535" y="105" class="t-s t-c t-ink">卷积权重 W</text>
+    <rect x="594" y="76" width="112" height="48" rx="4" class="bx"/><text x="650" y="105" class="t-s t-c t-ink">BN γ β μ σ²</text>
+    <rect x="716" y="76" width="100" height="48" rx="4" class="bx"/><text x="766" y="105" class="t-s t-c t-ink">LN 增益偏置</text>
+    <rect x="826" y="76" width="92" height="48" rx="4" class="bx"/><text x="872" y="105" class="t-s t-c t-ink">in_proj</text>
+    <line x1="700" y1="140" x2="700" y2="193" class="ln" marker-end="url(#arr)"/>
+    <text x="712" y="162" class="t-s">每一步由浮点参数现算：</text>
+    <text x="712" y="180" class="t-s">折叠、切分、导出常量</text>
+    <rect x="470" y="194" width="460" height="90" rx="4" class="bx-frozen"/>
+    <text x="486" y="216" class="t t-b">FX 部署图模板：参数冻结，只提供调用位置和量化器</text>
+    <rect x="486" y="230" width="206" height="40" rx="4" class="bx-quant"/><text x="589" y="255" class="t-s t-c t-ink">权重 FakeQuant，部署时的位置</text>
+    <rect x="712" y="230" width="206" height="40" rx="4" class="bx-quant"/><text x="815" y="255" class="t-s t-c t-ink">激活 FakeQuant，部署时的位置</text>
+    <line x1="700" y1="284" x2="700" y2="311" class="ln" marker-end="url(#arr)"/>
+    <rect x="610" y="312" width="180" height="38" rx="4" class="bx-accent"/><text x="700" y="336" class="t t-c">浮点训练的原 loss</text>
+    <path d="M610,331 L446,331 L446,90 L469,90" class="ln-learn ln-dash" marker-end="url(#arr-l)"/>
+    <text x="456" y="352" class="t-s t-learn">梯度只回到浮点参数</text>
+  </svg></div>
+    <div class="slide-note">
+      <p>左边训练的是部署图里已经融合过的参数。右边的部署图只是一个不带可训练参数的模板，每一步都从浮点参数算出模板需要的张量，被优化的始终是浮点模型。</p>
+    </div>
+  </section>
+  <section class="slide" id="s14">
+    <header class="slide-head"><span class="slide-no">14 / 15</span><span class="slide-stage">阶段 8 · 浮点对齐的 QAT</span>
+      <h2>融合算子：只把量化误差搬回原始权重</h2></header>
+    <div class="deck-fig"><svg viewBox="0 0 960 292" role="img" aria-label="训练时：对折叠后的权重做 fake quant，只取出量化误差，除以折叠系数后加回原始权重，再经过卷积和真实的 BN。评测与导出时：按部署算式折叠后再量化">
+    <text x="20" y="24" class="t t-b">训练时</text>
+    <rect x="20" y="38" width="80" height="48" rx="4" class="bx-learn"/><text x="60" y="67" class="t t-c">W</text>
+    <rect x="128" y="38" width="96" height="48" rx="4" class="bx"/><text x="176" y="59" class="t t-c">W·g</text><text x="176" y="77" class="t-s t-c">折叠后的值</text>
+    <rect x="252" y="38" width="112" height="48" rx="4" class="bx-quant"/><text x="308" y="59" class="t t-c">FakeQuant</text><text x="308" y="77" class="t-s t-c">部署的量化器</text>
+    <rect x="392" y="38" width="170" height="48" rx="4" class="bx-warn"/><text x="477" y="59" class="t t-c">e = FQ(W·g) − W·g</text><text x="477" y="77" class="t-s t-c">只取量化误差</text>
+    <rect x="590" y="38" width="118" height="48" rx="4" class="bx"/><text x="649" y="59" class="t t-c">W + e / g</text><text x="649" y="77" class="t-s t-c">搬回原始权重</text>
+    <rect x="736" y="38" width="76" height="48" rx="4" class="bx"/><text x="774" y="67" class="t t-c">Conv</text>
+    <rect x="840" y="38" width="100" height="48" rx="4" class="bx-learn"/><text x="890" y="59" class="t t-c">BN</text><text x="890" y="77" class="t-s t-c">独立的层</text>
+    <line x1="100" y1="62" x2="127" y2="62" class="ln" marker-end="url(#arr)"/>
+    <line x1="224" y1="62" x2="251" y2="62" class="ln" marker-end="url(#arr)"/>
+    <line x1="364" y1="62" x2="391" y2="62" class="ln" marker-end="url(#arr)"/>
+    <line x1="562" y1="62" x2="589" y2="62" class="ln" marker-end="url(#arr)"/>
+    <line x1="708" y1="62" x2="735" y2="62" class="ln" marker-end="url(#arr)"/>
+    <line x1="812" y1="62" x2="839" y2="62" class="ln" marker-end="url(#arr)"/>
+    <path d="M60,86 L60,112 L649,112 L649,87" class="ln-m ln-dash" marker-end="url(#arr-m)"/>
+    <text x="354" y="130" class="t-s t-c">原始权重 W 本身不经过取整，直接进入求和</text>
+
+    <line x1="20" y1="152" x2="940" y2="152" class="ln-m ln-dash"/>
+    <text x="20" y="180" class="t t-b">评测与导出时</text>
+    <rect x="20" y="194" width="100" height="48" rx="4" class="bx-learn"/><text x="70" y="223" class="t t-c">W，BN</text>
+    <rect x="148" y="194" width="216" height="48" rx="4" class="bx"/><text x="256" y="215" class="t t-c">按部署的算式折叠</text><text x="256" y="233" class="t-s t-c">deploy_params()</text>
+    <rect x="392" y="194" width="112" height="48" rx="4" class="bx-quant"/><text x="448" y="223" class="t t-c">FakeQuant</text>
+    <rect x="532" y="194" width="76" height="48" rx="4" class="bx"/><text x="570" y="223" class="t t-c">Conv</text>
+    <rect x="636" y="194" width="150" height="48" rx="4" class="bx-quant"/><text x="711" y="223" class="t t-c">输出 FakeQuant</text>
+    <line x1="120" y1="218" x2="147" y2="218" class="ln" marker-end="url(#arr)"/>
+    <line x1="364" y1="218" x2="391" y2="218" class="ln" marker-end="url(#arr)"/>
+    <line x1="504" y1="218" x2="531" y2="218" class="ln" marker-end="url(#arr)"/>
+    <line x1="608" y1="218" x2="635" y2="218" class="ln" marker-end="url(#arr)"/>
+    <text x="20" y="270" class="t-s">折叠顺序、运算精度都照部署流程写。代码注释：与单独计算 BN 相比哪怕只差一个浮点最低位，也可能跨过一个 int8 格子。</text>
+  </svg></div>
+    <div class="slide-note">
+      <p>BN 使用运行统计量时，训练路径的输出与部署算子在数学上相等，而 BN 仍然作为独立的层存在。两条路径后面接的是同一个激活和同一个输出量化器。</p>
+      <pre class="slide-formula">训练：W_train = W + (FQ(W·g) − W·g) / g        部署：Conv(x, FQ(W·g))</pre>
+    </div>
+  </section>
+  <section class="slide" id="s15">
+    <header class="slide-head"><span class="slide-no">15 / 15</span><span class="slide-stage">总览</span>
+      <h2>八个阶段横向对比：各自调整了什么</h2></header>
+    <div class="deck-fig"><svg viewBox="0 0 980 410" role="img" aria-label="八个阶段各自调整的自由度矩阵：从量化配置，到激活 scale、权重 scale、等价变换与取整方向，再到全部权重">
+    <line x1="214" y1="22" x2="394" y2="22" class="ln-m"/><text x="304" y="15" class="t-s t-c">人工 PTQ</text>
+    <line x1="402" y1="22" x2="676" y2="22" class="ln-m"/><text x="539" y="15" class="t-s t-c">自动化 PTQ</text>
+    <line x1="684" y1="22" x2="958" y2="22" class="ln-m"/><text x="821" y="15" class="t-s t-c">QAT</text>
+    <text x="257" y="44" class="t t-b t-c">1</text><text x="257" y="62" class="t-s t-c t-ink">PTQ 手调</text>
+    <text x="351" y="44" class="t t-b t-c">2</text><text x="351" y="62" class="t-s t-c t-ink">友好设计</text>
+    <text x="445" y="44" class="t t-b t-c">3</text><text x="445" y="62" class="t-s t-c t-ink">Scale Search</text>
+    <text x="539" y="44" class="t t-b t-c">4</text><text x="539" y="62" class="t-s t-c t-ink">Auto Quant v2</text>
+    <text x="633" y="44" class="t t-b t-c">5</text><text x="633" y="62" class="t-s t-c t-ink">Ada v4</text>
+    <text x="727" y="44" class="t t-b t-c">6</text><text x="727" y="62" class="t-s t-c t-ink">普通 QAT</text>
+    <text x="821" y="44" class="t t-b t-c">7</text><text x="821" y="62" class="t-s t-c t-ink">蒸馏 QAT</text>
+    <text x="915" y="44" class="t t-b t-c">8</text><text x="915" y="62" class="t-s t-c t-ink">浮点对齐</text>
+    <line x1="20" y1="74" x2="962" y2="74" class="ln"/>
+    <text x="20" y="98" class="t">量化配置：位宽、统计规则、固定 scale</text>
+    <circle cx="257" cy="94" r="7" class="fl-accent"/>
+    <circle cx="351" cy="94" r="6" class="nofill st-muted" stroke-width="1.5"/>
+    <circle cx="445" cy="94" r="6" class="nofill st-muted" stroke-width="1.5"/>
+    <circle cx="539" cy="94" r="6" class="nofill st-muted" stroke-width="1.5"/>
+    <circle cx="633" cy="94" r="6" class="nofill st-muted" stroke-width="1.5"/>
+    <circle cx="727" cy="94" r="6" class="nofill st-muted" stroke-width="1.5"/>
+    <circle cx="821" cy="94" r="6" class="nofill st-muted" stroke-width="1.5"/>
+    <circle cx="915" cy="94" r="6" class="nofill st-muted" stroke-width="1.5"/>
+    <text x="20" y="134" class="t">模型结构与浮点训练方式</text>
+    <circle cx="351" cy="130" r="7" class="fl-accent"/>
+    <circle cx="445" cy="130" r="6" class="nofill st-muted" stroke-width="1.5"/>
+    <circle cx="539" cy="130" r="6" class="nofill st-muted" stroke-width="1.5"/>
+    <circle cx="633" cy="130" r="6" class="nofill st-muted" stroke-width="1.5"/>
+    <circle cx="727" cy="130" r="6" class="nofill st-muted" stroke-width="1.5"/>
+    <circle cx="821" cy="130" r="6" class="nofill st-muted" stroke-width="1.5"/>
+    <circle cx="915" cy="130" r="6" class="nofill st-muted" stroke-width="1.5"/>
+    <text x="20" y="170" class="t">激活 scale</text>
+    <circle cx="445" cy="166" r="7" class="fl-accent"/>
+    <circle cx="539" cy="166" r="7" class="fl-accent"/>
+    <circle cx="633" cy="166" r="7" class="fl-accent"/>
+    <circle cx="727" cy="166" r="7" class="fl-accent"/>
+    <circle cx="821" cy="166" r="7" class="fl-accent"/>
+    <circle cx="915" cy="166" r="7" class="fl-accent"/>
+    <text x="20" y="206" class="t">权重 scale</text>
+    <circle cx="539" cy="202" r="7" class="fl-accent"/>
+    <circle cx="633" cy="202" r="7" class="fl-accent"/>
+    <circle cx="727" cy="202" r="7" class="fl-accent"/>
+    <circle cx="821" cy="202" r="7" class="fl-accent"/>
+    <circle cx="915" cy="202" r="7" class="fl-accent"/>
+    <text x="20" y="242" class="t">跨层均衡（等价变换）</text>
+    <circle cx="633" cy="238" r="7" class="fl-accent"/>
+    <text x="20" y="278" class="t">权重取整方向（±k 格以内）</text>
+    <circle cx="633" cy="274" r="7" class="fl-accent"/>
+    <text x="20" y="312" class="t">全部权重的数值</text>
+    <circle cx="727" cy="308" r="7" class="fl-accent"/>
+    <circle cx="821" cy="308" r="7" class="fl-accent"/>
+    <circle cx="915" cy="308" r="7" class="fl-accent"/>
+    <line x1="20" y1="112" x2="962" y2="112" class="ln-m op35"/>
+    <line x1="20" y1="148" x2="962" y2="148" class="ln-m op35"/>
+    <line x1="20" y1="184" x2="962" y2="184" class="ln-m op35"/>
+    <line x1="20" y1="220" x2="962" y2="220" class="ln-m op35"/>
+    <line x1="20" y1="256" x2="962" y2="256" class="ln-m op35"/>
+    <line x1="20" y1="290" x2="962" y2="290" class="ln-m op35"/>
+    <text x="727" y="330" class="t-s t-c">融合后的权重</text>
+    <text x="821" y="330" class="t-s t-c">融合后的权重</text>
+    <text x="915" y="330" class="t-s t-c">浮点原始参数</text>
+    <line x1="20" y1="342" x2="962" y2="342" class="ln"/>
+    <text x="20" y="366" class="t t-b">监督信号</text>
+    <text x="20" y="394" class="t t-b">数据</text>
+    <text x="257" y="366" class="t-s t-c t-ink">人看指标</text><text x="257" y="394" class="t-s t-c t-ink">校准集</text>
+    <text x="351" y="366" class="t-s t-c t-ink">浮点任务 loss</text><text x="351" y="394" class="t-s t-c t-ink">训练集</text>
+    <text x="445" y="366" class="t-s t-c t-ink">浮点输出</text><text x="445" y="394" class="t-s t-c t-ink">20 帧</text>
+    <text x="539" y="366" class="t-s t-c t-ink">浮点输出</text><text x="539" y="394" class="t-s t-c t-ink">约 100 帧</text>
+    <text x="633" y="366" class="t-s t-c t-ink">浮点输出</text><text x="633" y="394" class="t-s t-c t-ink">约 100 帧</text>
+    <text x="727" y="366" class="t-s t-c t-ink">标签</text><text x="727" y="394" class="t-s t-c t-ink">训练集</text>
+    <text x="821" y="366" class="t-s t-c t-ink">浮点 teacher</text><text x="821" y="394" class="t-s t-c t-ink">训练集</text>
+    <text x="915" y="366" class="t-s t-c t-ink">标签</text><text x="915" y="394" class="t-s t-c t-ink">训练集</text>
+    <line x1="398" y1="28" x2="398" y2="402" class="ln-m ln-dash"/>
+    <line x1="680" y1="28" x2="680" y2="402" class="ln-m ln-dash"/>
+    </svg></div>
+    <div class="slide-note">
+      <p>实心圆是这一阶段主动调整的对象，空心圆表示沿用前面阶段的结果。后面的阶段并不替代前面的：QAT 的起点是 PTQ 的 scale，PTQ 的上限由模型是否量化友好决定。</p>
+    </div>
+  </section>
+</div>
+  </div>
+
+  <footer class="post-meta">
+    <p class="back-links"><a href="/zh/projects/quantization/">&larr; 返回：模型量化</a> &middot; <a href="/zh/">首页</a></p>
+  </footer>
+</article>
+
+</main>
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span>&copy; 2026 杨豪 (Yang Hao)</span>
+    <span class="footer-links">
+      <a href="mailto:howellyang@buaa.edu.cn" title="Email"><i class="fa fa-envelope" aria-hidden="true"></i> 邮箱</a>
+      <a href="https://github.com/Howell-Yang" title="GitHub"><i class="fa fa-github" aria-hidden="true"></i> GitHub</a>
+    </span>
+  </div>
+</footer>
+<script src="/js/site.js?v=67200a6b88" defer></script>
+</body>
+</html>
