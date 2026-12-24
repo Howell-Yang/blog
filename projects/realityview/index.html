@@ -6,18 +6,18 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <script>(function(){var d=document.documentElement;d.classList.add("js");var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}d.setAttribute("data-theme",t)})();</script>
 
-  <title>Reproducing RealityView · Yang Hao</title>
-  <meta name="description" content="Yang Hao, head of model quantization and deployment at QCraft: quantization (PTQ, QAT, distillation), multi-chip compilation and parity checking, end-to-end model training and on-vehicle validation, team and program management.">
+  <title>Reproducing Reality View: a chase-camera picture · Yang Hao</title>
+  <meta name="description" content="Frame by frame, the car&#x27;s surround cameras and LiDAR are turned into the picture of a virtual camera that follows behind it.">
   <meta name="author" content="Yang Hao">
   <meta name="keywords" content="Yang Hao, 杨豪, model quantization, QAT, PTQ, model deployment, TensorRT, Horizon J6, AXERA, end-to-end driving, autonomous driving, ML infrastructure">
 
   <meta property="og:site_name" content="Yang Hao (杨豪)">
-  <meta property="og:title" content="Reproducing RealityView · Yang Hao">
-  <meta property="og:description" content="Yang Hao, head of model quantization and deployment at QCraft: quantization (PTQ, QAT, distillation), multi-chip compilation and parity checking, end-to-end model training and on-vehicle validation, team and program management.">
+  <meta property="og:title" content="Reproducing Reality View: a chase-camera picture · Yang Hao">
+  <meta property="og:description" content="Frame by frame, the car&#x27;s surround cameras and LiDAR are turned into the picture of a virtual camera that follows behind it.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://www.howellyang.com/projects/realityview/">
-  <meta property="og:image" content="https://www.howellyang.com/public/img/avatar.jpg">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://www.howellyang.com/public/realityview/reel.jpg">
+  <meta name="twitter:card" content="summary_large_image">
 
   <link rel="canonical" href="https://www.howellyang.com/projects/realityview/">
   <link rel="alternate" hreflang="zh-CN" href="https://www.howellyang.com/zh/projects/realityview/">
@@ -26,7 +26,7 @@
 
   <link rel="stylesheet" href="/public/font-awesome/css/font-awesome.min.css">
   <link rel="stylesheet" href="/css/syntax.css">
-  <link rel="stylesheet" href="/css/site.css?v=bfc244473a">
+  <link rel="stylesheet" href="/css/site.css?v=4c62c1945f">
 
   <link rel="icon" href="/assets/favicon.ico">
   <link rel="apple-touch-icon" href="/public/img/avatar.jpg">
@@ -56,13 +56,163 @@
   </nav>
 
   <header class="pp-header">
-    <h1 class="pp-title">Reproducing RealityView<span class="pp-status">In progress</span></h1>
-    <p class="pp-summary">A personal study project in progress. The process, the pitfalls and the results will be written up here once there is something to conclude.</p>
-    <p class="pp-meta"><span><i class="fa fa-building-o" aria-hidden="true"></i> Personal study</span><span><i class="fa fa-calendar-o" aria-hidden="true"></i> since 2026</span><span><i class="fa fa-user-o" aria-hidden="true"></i> In progress</span>
+    <h1 class="pp-title">Reproducing Reality View: a chase-camera picture</h1>
+    <p class="pp-summary">Frame by frame, the car&#x27;s surround cameras and LiDAR are turned into the picture of a virtual camera that follows behind it.</p>
+    <p class="pp-meta"><span><i class="fa fa-building-o" aria-hidden="true"></i> Personal study</span><span><i class="fa fa-calendar-o" aria-hidden="true"></i> December 2026</span><span><i class="fa fa-user" aria-hidden="true"></i> Offline prototype</span>
     </p>
+    <div class="pp-metrics">
+      <div class="pp-metric"><span class="metric-value">6 + LiDAR</span><span class="metric-label">surround cameras and LiDAR in, plus 3D object boxes</span></div>
+      <div class="pp-metric"><span class="metric-value">1024 × 512</span><span class="metric-label">output resolution, 5 frames per second</span></div>
+      <div class="pp-metric"><span class="metric-value">~100M</span><span class="metric-label">parameters in the core models; geometry and rules have none</span></div>
+    </div>
+    <ul class="tags" aria-label="Topics"><li>Novel view synthesis</li><li>Scene reconstruction</li><li>Depth estimation</li><li>Temporal consistency</li>
+    </ul>
   </header>
+  <details class="toc" open>
+    <summary>On this page</summary>
+    <nav id="TableOfContents">
+  <ul>
+    <li><a href="#result">The result</a></li>
+    <li><a href="#problem">What makes it hard</a></li>
+    <li><a href="#pipeline">The pipeline</a></li>
+    <li><a href="#stages">What each step produces</a></li>
+    <li><a href="#models">The models involved</a></li>
+    <li><a href="#limits">Where it stands</a></li>
+  </ul>
+</nav>
+  </details>
+
   <div class="pp-content">
-<aside class="callout callout-caveat">This page is intentionally empty for now: the work is under way and there is nothing conclusive to write down yet.</aside>
+<h2 id="result">The result</h2>
+<div class="show show-video">
+<video src="/public/realityview/clip-1.mp4" poster="/public/realityview/reel.jpg" width="1024" height="686" muted playsinline controls preload="metadata" aria-label="Synthesized chase-camera video, four city drives"></video>
+<div class="show-chapters" role="group" aria-label="Jump to a scene"><button type="button" data-src="/public/realityview/clip-1.mp4">Busy intersection</button><button type="button" data-src="/public/realityview/clip-2.mp4">Tree-lined road</button><button type="button" data-src="/public/realityview/clip-3.mp4">Night market</button><button type="button" data-src="/public/realityview/clip-4.mp4">Residential crossing</button></div>
+<p class="cap">Top: the synthesized chase view. Bottom: the front-left, front and front-right cameras at the same moment. Four city drives at real speed (5 frames per second).</p>
+</div>
+<h2 id="problem">What makes it hard</h2>
+<p>Reality View is the <a href="https://driveteslacanada.ca/news/tesla-reality-view/">in-car display</a> Tesla introduced with FSD v15: a realistic third-person picture in place of the usual abstract driving visualization. This project asks how such a picture can be put together from the sensors on the car alone.</p>
+<figure class="figure" data-fig="chase-camera">
+  <div class="fig-scroll" title="Click to enlarge; click again or press Esc to close"><svg class="fig" viewBox="0 0 1000 292" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Side view: the virtual camera is 6.5 m behind the car and 3.4 m above the ground, looking straight ahead; the real surround cameras are mounted on the car body and the LiDAR on the roof."><defs><linearGradient id="cc-view" x1="0" x2="1"><stop offset="0" stop-color="var(--brand)" stop-opacity=".24"/><stop offset="1" stop-color="var(--brand)" stop-opacity=".05"/></linearGradient></defs><path d="M150,116.4 L985,24.4 V232 H336.5 Z" fill="url(#cc-view)"/><path d="M150,116.4 H985" stroke="var(--brand)" stroke-width="1.2" stroke-dasharray="6 5"/><path d="M20,232 H985" stroke="var(--border-strong)" stroke-width="2"/><path d="M372.7,217.7 L371.7,199.7 Q372.7,193.9 381.2,192.6 L396.5,180.3 Q405.0,175.9 420.3,175.9 L456.0,176.6 Q467.9,177.6 476.4,183.7 L494.1,195.3 L522.3,199.4 Q532.5,201.4 533.5,209.6 L533.5,217.7 Q532.8,221.1 527.4,221.1 L377.8,221.1 Q373.4,221.1 372.7,217.7 Z" fill="var(--surface)" stroke="var(--text-2)" stroke-width="1.6" stroke-linejoin="round"/><path d="M398.9,193.2 L409.1,182.4 Q413.5,180.0 420.3,180.0 L454.3,180.7 Q462.8,181.7 469.6,186.4 L481.5,194.6 Z" fill="var(--surface-3)" stroke="var(--text-2)" stroke-width="1"/><path d="M437.3,180.3 L437.3,193.9" stroke="var(--text-2)" stroke-width="1"/><circle cx="403.3" cy="220.4" r="11.6" fill="var(--text-2)"/><circle cx="403.3" cy="220.4" r="5.8" fill="var(--surface)"/><circle cx="501.9" cy="220.4" r="11.6" fill="var(--text-2)"/><circle cx="501.9" cy="220.4" r="5.8" fill="var(--surface)"/><path d="M821.5,217.7 L820.5,199.7 Q821.5,193.9 830.0,192.6 L845.3,180.3 Q853.8,175.9 869.1,175.9 L904.8,176.6 Q916.7,177.6 925.2,183.7 L942.9,195.3 L971.1,199.4 Q981.3,201.4 982.3,209.6 L982.3,217.7 Q981.6,221.1 976.2,221.1 L826.6,221.1 Q822.2,221.1 821.5,217.7 Z" fill="var(--surface-2)" stroke="var(--muted)" stroke-width="1.6" stroke-linejoin="round"/><path d="M847.7,193.2 L857.9,182.4 Q862.3,180.0 869.1,180.0 L903.1,180.7 Q911.6,181.7 918.4,186.4 L930.3,194.6 Z" fill="var(--surface-3)" stroke="var(--muted)" stroke-width="1"/><path d="M886.1,180.3 L886.1,193.9" stroke="var(--muted)" stroke-width="1"/><circle cx="852.1" cy="220.4" r="11.6" fill="var(--text-2)"/><circle cx="852.1" cy="220.4" r="5.8" fill="var(--surface)"/><circle cx="950.7" cy="220.4" r="11.6" fill="var(--text-2)"/><circle cx="950.7" cy="220.4" r="5.8" fill="var(--surface)"/><path d="M374.4,197.3 l-34,-15 v30 Z" fill="var(--warn)" opacity=".22"/><circle cx="374.4" cy="197.3" r="4" fill="var(--warn)"/><path d="M471.3,198.0 l34,-15 v30 Z" fill="var(--warn)" opacity=".22"/><circle cx="471.3" cy="198.0" r="4" fill="var(--warn)"/><path d="M473.0,184.4 l34,-15 v30 Z" fill="var(--warn)" opacity=".22"/><circle cx="473.0" cy="184.4" r="4" fill="var(--warn)"/><rect x="426.6" y="166.9" width="18" height="9" rx="3" fill="var(--ok)" stroke="none" stroke-width="1.2"/><text x="435.6" y="159.9" font-size="13" font-weight="600" fill="var(--ok)" text-anchor="middle">LiDAR</text><rect x="120" y="105.4" width="24" height="22" rx="4" fill="var(--brand)" stroke="none" stroke-width="1.2"/><path d="M144,111.4 l9,-6 v22 l-9,-6 Z" fill="var(--brand)"/><text x="118" y="76.4" font-size="15" font-weight="700" fill="var(--brand)" text-anchor="start">Virtual camera</text><text x="118" y="94.4" font-size="13" font-weight="400" fill="var(--text-2)" text-anchor="start">looks straight ahead; picture is synthesized</text><path d="M82,116.4 h12 M88,116.4 V232 M82,232 h12" stroke="var(--text-2)" stroke-width="1.3" fill="none"/><text x="78" y="179.2" font-size="14" font-weight="700" fill="var(--text)" text-anchor="end">3.4 m</text><path d="M150,250 v12 M150,256 H371.0 M371.0,250 v12" stroke="var(--text-2)" stroke-width="1.3" fill="none"/><path d="M150,132.4 V248" stroke="var(--border-strong)" stroke-width="1.2" stroke-dasharray="3 4"/><text x="260.5" y="276" font-size="14" font-weight="700" fill="var(--text)" text-anchor="middle">6.5 m</text><text x="452.6" y="260" font-size="14" font-weight="700" fill="var(--text)" text-anchor="middle">Ego car</text><text x="901.4" y="260" font-size="13.5" font-weight="400" fill="var(--muted)" text-anchor="middle">Car ahead</text><path d="M508.7,187.8 L553.4,172.5" stroke="var(--warn)" stroke-width="1.2"/><text x="561.4" y="169.1" font-size="14" font-weight="700" fill="var(--warn)" text-anchor="start">Real surround cameras</text><text x="561.4" y="187.1" font-size="13" font-weight="400" fill="var(--text-2)" text-anchor="start">on the car body, low viewpoint</text><text x="977" y="76.4" font-size="13" font-weight="600" fill="var(--brand)" text-anchor="end">what the virtual camera sees</text></svg></div>
+</figure>
+<p>The virtual camera sits 6.5 m behind the car and 3.4 m above the ground, looking straight ahead. No real camera is there, which raises two problems:</p>
+<ul>
+<li><strong>Much of the view was never photographed directly.</strong> From this position, the road under the car and whatever other vehicles hide have to come from earlier frames or be generated.</li>
+<li><strong>The picture has to hold together over time.</strong> Filled-in content must not flicker, and nearby vehicles, pedestrians and guardrails need to keep a believable shape.</li>
+</ul>
+<p>Geometry and rules organize the whole pipeline: pixels that exist in a real photo are carried to the new view by depth, and only the rest is left to a few small models.</p>
+<h2 id="pipeline">The pipeline</h2>
+<p>Each frame goes through five phases and twelve steps. Click a step to see its output below.</p>
+<div class="show show-flow">
+<div class="show-phases">
+<div class="show-phase"><p class="show-phase-h">Read the scene</p><a class="show-node k-io" href="#stage-1"><span class="n">1</span><span class="t">Input</span></a><a class="show-node k-model" href="#stage-2"><span class="n">2</span><span class="t">Multi-camera depth</span><span class="p">35.8M</span></a><a class="show-node k-model" href="#stage-3"><span class="n">3</span><span class="t">Semantic segmentation</span><span class="p">3.7M</span></a></div>
+<div class="show-phase"><p class="show-phase-h">Move to the new view</p><a class="show-node k-geom" href="#stage-4"><span class="n">4</span><span class="t">Scene memory and ray query</span></a><a class="show-node k-geom" href="#stage-5"><span class="n">5</span><span class="t">Pick reliable observations</span></a></div>
+<div class="show-phase split"><p class="show-phase-h">Fill in two branches</p><a class="show-node k-model" href="#stage-6"><span class="n">6</span><span class="t">Background generation</span><span class="p">51.7M</span></a><a class="show-node k-model" href="#stage-7"><span class="n">7</span><span class="t">Moving objects</span><span class="p">7.2M</span></a></div>
+<div class="show-phase"><p class="show-phase-h">Compose and stabilize</p><a class="show-node k-geom" href="#stage-8"><span class="n">8</span><span class="t">Occlusion and grounding</span></a><a class="show-node k-model" href="#stage-9"><span class="n">9</span><span class="t">Temporal fusion and repair</span><span class="p">1.5M</span></a><a class="show-node k-geom" href="#stage-10"><span class="n">10</span><span class="t">Add the ego car</span></a></div>
+<div class="show-phase"><p class="show-phase-h">Refine offline</p><a class="show-node k-post" href="#stage-11"><span class="n">11</span><span class="t">Diffusion refinement</span></a><a class="show-node k-rule" href="#stage-11"><span class="n">12</span><span class="t">Restore pedestrians</span></a></div>
+</div>
+<ul class="show-legend"><li class="k-io"><i></i>Input</li><li class="k-model"><i></i>Learned</li><li class="k-geom"><i></i>Geometry</li><li class="k-rule"><i></i>Rule</li><li class="k-post"><i></i>Offline</li></ul>
+</div>
+<h2 id="stages">What each step produces</h2>
+<p>All pictures below are the same moment: a city intersection at dusk.</p>
+<div class="show show-stages">
+<nav class="show-thumbs" aria-label="Choose a step"><a href="#stage-1" title="Input"><img src="/public/realityview/stage-01-cams.jpg" alt="Input" loading="lazy">1</a><a href="#stage-2" title="Multi-camera depth"><img src="/public/realityview/stage-02-depth.jpg" alt="Multi-camera depth" loading="lazy">2</a><a href="#stage-3" title="Semantic segmentation"><img src="/public/realityview/stage-03-sem.jpg" alt="Semantic segmentation" loading="lazy">3</a><a href="#stage-4" title="Scene memory and ray query"><img src="/public/realityview/stage-04-surf.jpg" alt="Scene memory and ray query" loading="lazy">4</a><a href="#stage-5" title="Pick reliable observations"><img src="/public/realityview/stage-05-ray.jpg" alt="Pick reliable observations" loading="lazy">5</a><a href="#stage-6" title="Background generation"><img src="/public/realityview/stage-06-static.jpg" alt="Background generation" loading="lazy">6</a><a href="#stage-7" title="Moving objects"><img src="/public/realityview/stage-07-dyn.jpg" alt="Moving objects" loading="lazy">7</a><a href="#stage-8" title="Occlusion and grounding"><img src="/public/realityview/stage-08-comp.jpg" alt="Occlusion and grounding" loading="lazy">8</a><a href="#stage-9" title="Temporal fusion and repair"><img src="/public/realityview/stage-09-fuse.jpg" alt="Temporal fusion and repair" loading="lazy">9</a><a href="#stage-10" title="Add the ego car"><img src="/public/realityview/stage-10-ego.jpg" alt="Add the ego car" loading="lazy">10</a><a href="#stage-11" title="One-step diffusion refinement, pedestrians restored"><img src="/public/realityview/stage-11-final.jpg" alt="One-step diffusion refinement, pedestrians restored" loading="lazy">11–12</a></nav>
+<div class="show-list" aria-live="polite">
+<figure class="show-stage k-io" id="stage-1"><div class="pic"><div class="pic-labels"><span>Front-left</span><span>Front</span><span>Front-right</span></div><img src="/public/realityview/stage-01-cams.jpg" alt="Three of the six cameras: front-left, front and front-right." loading="lazy"></div>
+<figcaption><div class="h"><span class="n">1</span><h3>Input</h3></div><p>Six surround cameras (current and past frames), LiDAR, 3D object boxes with tracks, and the ego pose.</p><p class="see">In the picture: Three of the six cameras: front-left, front and front-right.</p></figcaption></figure>
+<figure class="show-stage k-model" id="stage-2"><div class="pic"><img src="/public/realityview/stage-02-depth.jpg" alt="Metric depth of the front camera, red for near and blue for far. The sky has no depth and is painted dark." loading="lazy"></div>
+<figcaption><div class="h"><span class="n">2</span><h3>Multi-camera depth</h3><span class="k">Learned · 35.8M</span></div><p>Depth Anything 3 Small encodes the six cameras jointly into depth, confidence and cross-camera features; LiDAR then calibrates the depth to meters.</p><p class="see">In the picture: Metric depth of the front camera, red for near and blue for far. The sky has no depth and is painted dark.</p></figcaption></figure>
+<figure class="show-stage k-model" id="stage-3"><div class="pic"><img src="/public/realityview/stage-03-sem.jpg" alt="The front camera&#x27;s labels, one color per class." loading="lazy"></div>
+<figcaption><div class="h"><span class="n">3</span><h3>Semantic segmentation</h3><span class="k">Learned · 3.7M</span></div><p>Labels the picture with 19 street-scene classes: road, vegetation, sky, buildings and road users.</p><p class="see">In the picture: The front camera&#x27;s labels, one color per class.</p></figcaption></figure>
+<figure class="show-stage k-geom" id="stage-4"><div class="pic"><img src="/public/realityview/stage-04-surf.jpg" alt="Depth of the surface each chase-view pixel hits." loading="lazy"></div>
+<figcaption><div class="h"><span class="n">4</span><h3>Scene memory and ray query</h3><span class="k">Geometry</span></div><p>A 3D scene memory is updated with odometry. Rays cast from every pixel of the virtual camera give the surface depth in the chase view. The camera path is smoothed causally, so it does not bounce with the car.</p><p class="see">In the picture: Depth of the surface each chase-view pixel hits.</p></figcaption></figure>
+<figure class="show-stage k-geom" id="stage-5"><div class="pic"><img src="/public/realityview/stage-05-ray.jpg" alt="Colors gathered along the rays, at quarter resolution. Black means no reliable observation exists." loading="lazy"></div>
+<figcaption><div class="h"><span class="n">5</span><h3>Pick reliable observations</h3><span class="k">Geometry</span></div><p>Along each ray, the most reliable observation is picked across cameras and past frames, which gives the pixel its color.</p><p class="see">In the picture: Colors gathered along the rays, at quarter resolution. Black means no reliable observation exists.</p></figcaption></figure>
+<figure class="show-stage k-model" id="stage-6"><div class="pic"><img src="/public/realityview/stage-06-static.jpg" alt="The static scene only, with vehicles and pedestrians removed." loading="lazy"></div>
+<figcaption><div class="h"><span class="n">6</span><h3>Background generation</h3><span class="k">Learned · 51.7M</span></div><p>Generates the full background to fill what was never seen, then restores detail from the full-resolution photos.</p><p><b>Rules: </b>re-inject static detail; protect thin poles and signs; handle nearby guardrails; treat slow objects as static.</p><p class="see">In the picture: The static scene only, with vehicles and pedestrians removed.</p></figcaption></figure>
+<figure class="show-stage k-model" id="stage-7"><div class="pic"><img src="/public/realityview/stage-07-dyn.jpg" alt="Vehicles, riders and their contact shadows. The dark patch in the middle is the ego car&#x27;s shadow." loading="lazy"></div>
+<figcaption><div class="h"><span class="n">7</span><h3>Moving objects</h3><span class="k">Learned · 7.2M</span></div><p>Each object is mapped into its own frame along its track, and its appearance is rendered from volumetric features, material and multi-scale imaging. SAM 2.1 extracts the outlines of pedestrians and riders on every frame.</p><p><b>Rules: </b>vehicle texture memory; ground contact and contact shadows; re-inject photo detail.</p><p class="see">In the picture: Vehicles, riders and their contact shadows. The dark patch in the middle is the ego car&#x27;s shadow.</p></figcaption></figure>
+<figure class="show-stage k-geom" id="stage-8"><div class="pic"><img src="/public/realityview/stage-08-comp.jpg" alt="Static background and moving objects put together." loading="lazy"></div>
+<figcaption><div class="h"><span class="n">8</span><h3>Occlusion and grounding</h3><span class="k">Geometry</span></div><p>Depth decides what hides what, and vehicles and pedestrians are placed on the local ground.</p><p class="see">In the picture: Static background and moving objects put together.</p></figcaption></figure>
+<figure class="show-stage k-model" id="stage-9"><div class="pic"><img src="/public/realityview/stage-09-fuse.jpg" alt="Fewer seams and less flicker." loading="lazy"></div>
+<figcaption><div class="h"><span class="n">9</span><h3>Temporal fusion and repair</h3><span class="k">Learned · 1.5M</span></div><p>The previous result is aligned by motion, then fused with the current frame and repaired.</p><p class="see">In the picture: Fewer seams and less flicker.</p></figcaption></figure>
+<figure class="show-stage k-geom" id="stage-10"><div class="pic"><img src="/public/realityview/stage-10-ego.jpg" alt="The rendered picture before offline refinement." loading="lazy"></div>
+<figcaption><div class="h"><span class="n">10</span><h3>Add the ego car</h3><span class="k">Geometry</span></div><p>The model of the ego car and its shadow are drawn on top.</p><p class="see">In the picture: The rendered picture before offline refinement.</p></figcaption></figure>
+<figure class="show-stage k-post" id="stage-11"><div class="pic"><img src="/public/realityview/stage-11-final.jpg" alt="The final picture, with clearly less distortion and blocky texture. Pedestrians are far away at this moment and both steps give the same output, so one image stands for both." loading="lazy"></div>
+<figcaption><div class="h"><span class="n">11–12</span><h3>One-step diffusion refinement, pedestrians restored</h3><span class="k">Offline</span></div><p>A fine-tuned Difix denoises in one step and corrects the color, removing distortion, ghosting and blocky noise. Pedestrian regions are then blended back to the pixels from before refinement, so that people keep their shape.</p><p class="see">In the picture: The final picture, with clearly less distortion and blocky texture. Pedestrians are far away at this moment and both steps give the same output, so one image stands for both.</p></figcaption></figure>
+</div>
+<div class="show-nav"><button type="button">← Previous</button><button type="button">Next →</button></div>
+</div>
+<script>
+(function () {
+  var all = function (sel, base) { return Array.prototype.slice.call((base || document).querySelectorAll(sel)); };
+  all(".show-video").forEach(function (box) {
+    var v = box.querySelector("video"), btns = all(".show-chapters button", box);
+    var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var net = navigator.connection || {}, held = calm || net.saveData || window.innerWidth < 760;
+    var cur = 0;
+    function mark() { btns.forEach(function (b, i) { b.setAttribute("aria-current", i === cur ? "true" : "false"); }); }
+    function start() { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    function open(i) { cur = i; v.removeAttribute("poster"); v.src = btns[i].getAttribute("data-src"); mark(); start(); }
+    btns.forEach(function (b, i) { b.addEventListener("click", function () { open(i); }); });
+    v.addEventListener("ended", function () { open((cur + 1) % btns.length); });      // the clips play as one reel
+    mark();
+    if (!held) { v.muted = true; start(); }
+  });
+  all(".show-stages").forEach(function (box) {
+    var figs = all(".show-stage", box), thumbs = all(".show-thumbs a", box), nav = all(".show-nav button", box), cur = -1;
+    var at = function (id) { return figs.map(function (f) { return f.id; }).indexOf(id); };
+    function show(i) {
+      if (i < 0 || i >= figs.length) return;
+      cur = i;
+      figs.forEach(function (f, k) { f.classList.toggle("on", k === i); });
+      thumbs.forEach(function (a, k) { a.setAttribute("aria-current", k === i ? "true" : "false"); });
+      var strip = thumbs[i].parentNode;
+      if (strip.scrollWidth > strip.clientWidth) strip.scrollLeft = thumbs[i].offsetLeft - (strip.clientWidth - thumbs[i].offsetWidth) / 2;
+      nav[0].disabled = i === 0; nav[1].disabled = i === figs.length - 1;
+      [i - 1, i + 1].forEach(function (k) { if (figs[k]) figs[k].querySelector("img").loading = "eager"; });
+    }
+    box.classList.add("is-live");
+    show(Math.max(0, at(location.hash.slice(1))));
+    if (at(location.hash.slice(1)) >= 0) box.scrollIntoView();
+    all('a[href^="#stage-"]').forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        var i = at(a.getAttribute("href").slice(1));
+        if (i < 0) return;
+        e.preventDefault(); show(i);
+        if (!box.contains(a)) box.scrollIntoView({ block: "start" });
+      });
+    });
+    nav[0].addEventListener("click", function () { show(cur - 1); });
+    nav[1].addEventListener("click", function () { show(cur + 1); });
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") { show(cur - 1); } else if (e.key === "ArrowRight") { show(cur + 1); } else return;
+      e.preventDefault(); if (box.querySelector(".show-thumbs").contains(document.activeElement)) thumbs[cur].focus();
+    });
+  });
+})();
+</script>
+<h2 id="models">The models involved</h2>
+<p>The core is five models, about 100M parameters in total, all of which run on every frame. Two larger models are not counted in that figure.</p>
+<div class="show show-params">
+<table>
+<thead><tr><th>Model</th><th class="num">Parameters</th><th>Role and when it runs</th></tr></thead>
+<tbody>
+<tr><td>Background generation<span class="bar"><i style="width:100.0%"></i></span></td><td class="num">51.7M</td><td>core, every frame</td></tr>
+<tr><td>Multi-camera depth (Depth Anything 3 Small)<span class="bar"><i style="width:69.2%"></i></span></td><td class="num">35.8M</td><td>core, every frame</td></tr>
+<tr><td>Moving objects<span class="bar"><i style="width:13.9%"></i></span></td><td class="num">7.2M</td><td>core, every frame</td></tr>
+<tr><td>Semantic segmentation<span class="bar"><i style="width:7.2%"></i></span></td><td class="num">3.7M</td><td>core, every frame</td></tr>
+<tr><td>Temporal fusion and repair<span class="bar"><i style="width:2.9%"></i></span></td><td class="num">1.5M</td><td>core, every frame</td></tr>
+<tr><td>SAM 2.1</td><td class="num">~224M</td><td>outlines of pedestrians and riders, every frame</td></tr>
+<tr><td>Difix</td><td class="num">~1B</td><td>one-step diffusion refinement, offline</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="limits">Where it stands</h2>
+<ul>
+<li><strong>An offline prototype, not a real-time system.</strong> The final diffusion refinement is offline post-processing, and nothing here has been tested on a vehicle.</li>
+<li><strong>Object boxes are hand-labeled.</strong> The 3D boxes and tracks do not yet come from online perception.</li>
+<li><strong>Privacy.</strong> Readable license plates and nearby faces are blurred, which is why some vehicle rears and heads show a soft patch.</li>
+</ul>
   </div>
 
   <footer class="post-meta">

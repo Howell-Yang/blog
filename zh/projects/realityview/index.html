@@ -6,18 +6,18 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <script>(function(){var d=document.documentElement;d.classList.add("js");var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}d.setAttribute("data-theme",t)})();</script>
 
-  <title>RealityView 复现 · 杨豪</title>
-  <meta name="description" content="杨豪，轻舟智航量化部署团队负责人：模型量化（PTQ、QAT、蒸馏）、多芯片编译部署与一致性验证、端到端模型的训练与上车，以及团队与项目管理。">
+  <title>RealityView 复现：第三人称追拍画面 · 杨豪</title>
+  <meta name="description" content="用车上的环视相机和激光雷达，逐帧合成一台跟在车后的虚拟相机画面。">
   <meta name="author" content="杨豪">
   <meta name="keywords" content="Yang Hao, 杨豪, model quantization, QAT, PTQ, model deployment, TensorRT, Horizon J6, AXERA, end-to-end driving, autonomous driving, ML infrastructure">
 
   <meta property="og:site_name" content="Yang Hao (杨豪)">
-  <meta property="og:title" content="RealityView 复现 · 杨豪">
-  <meta property="og:description" content="杨豪，轻舟智航量化部署团队负责人：模型量化（PTQ、QAT、蒸馏）、多芯片编译部署与一致性验证、端到端模型的训练与上车，以及团队与项目管理。">
+  <meta property="og:title" content="RealityView 复现：第三人称追拍画面 · 杨豪">
+  <meta property="og:description" content="用车上的环视相机和激光雷达，逐帧合成一台跟在车后的虚拟相机画面。">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://www.howellyang.com/zh/projects/realityview/">
-  <meta property="og:image" content="https://www.howellyang.com/public/img/avatar.jpg">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://www.howellyang.com/public/realityview/reel.jpg">
+  <meta name="twitter:card" content="summary_large_image">
 
   <link rel="canonical" href="https://www.howellyang.com/zh/projects/realityview/">
   <link rel="alternate" hreflang="zh-CN" href="https://www.howellyang.com/zh/projects/realityview/">
@@ -26,7 +26,7 @@
 
   <link rel="stylesheet" href="/public/font-awesome/css/font-awesome.min.css">
   <link rel="stylesheet" href="/css/syntax.css">
-  <link rel="stylesheet" href="/css/site.css?v=bfc244473a">
+  <link rel="stylesheet" href="/css/site.css?v=4c62c1945f">
 
   <link rel="icon" href="/assets/favicon.ico">
   <link rel="apple-touch-icon" href="/public/img/avatar.jpg">
@@ -56,13 +56,163 @@
   </nav>
 
   <header class="pp-header">
-    <h1 class="pp-title">RealityView 复现<span class="pp-status">进行中</span></h1>
-    <p class="pp-summary">这是一个进行中的个人学习项目。复现的过程、踩过的坑和结果，会在有阶段性结论之后补充到这里。</p>
-    <p class="pp-meta"><span><i class="fa fa-building-o" aria-hidden="true"></i> 个人学习</span><span><i class="fa fa-calendar-o" aria-hidden="true"></i> 2026 年起</span><span><i class="fa fa-user-o" aria-hidden="true"></i> 进行中</span>
+    <h1 class="pp-title">RealityView 复现：第三人称追拍画面</h1>
+    <p class="pp-summary">用车上的环视相机和激光雷达，逐帧合成一台跟在车后的虚拟相机画面。</p>
+    <p class="pp-meta"><span><i class="fa fa-building-o" aria-hidden="true"></i> 个人学习</span><span><i class="fa fa-calendar-o" aria-hidden="true"></i> 2026 年 12 月</span><span><i class="fa fa-user" aria-hidden="true"></i> 离线原型</span>
     </p>
+    <div class="pp-metrics">
+      <div class="pp-metric"><span class="metric-value">6 路 + 激光</span><span class="metric-label">环视相机与激光雷达输入，另有 3D 目标框</span></div>
+      <div class="pp-metric"><span class="metric-value">1024 × 512</span><span class="metric-label">输出分辨率，每秒 5 帧</span></div>
+      <div class="pp-metric"><span class="metric-value">约 100M</span><span class="metric-label">核心模型参数量，几何与规则层为零参数</span></div>
+    </div>
+    <ul class="tags" aria-label="Topics"><li>新视角合成</li><li>场景重建</li><li>深度估计</li><li>时序一致性</li>
+    </ul>
   </header>
+  <details class="toc" open>
+    <summary>本页目录</summary>
+    <nav id="TableOfContents">
+  <ul>
+    <li><a href="#result">最终效果</a></li>
+    <li><a href="#problem">要解决什么问题</a></li>
+    <li><a href="#pipeline">整条流程</a></li>
+    <li><a href="#stages">每一步的输出</a></li>
+    <li><a href="#models">用到的模型</a></li>
+    <li><a href="#limits">目前的边界</a></li>
+  </ul>
+</nav>
+  </details>
+
   <div class="pp-content">
-<aside class="callout callout-caveat">这一页暂时留空：项目还在推进，目前没有可以写下来的结论。</aside>
+<h2 id="result">最终效果</h2>
+<div class="show show-video">
+<video src="/public/realityview/clip-1.mp4" poster="/public/realityview/reel.jpg" width="1024" height="686" muted playsinline controls preload="metadata" aria-label="合成的追拍画面，4 段城市道路"></video>
+<div class="show-chapters" role="group" aria-label="跳转到场景"><button type="button" data-src="/public/realityview/clip-1.mp4">路口车流</button><button type="button" data-src="/public/realityview/clip-2.mp4">林荫道与树影</button><button type="button" data-src="/public/realityview/clip-3.mp4">夜间街市</button><button type="button" data-src="/public/realityview/clip-4.mp4">居民楼前路口</button></div>
+<p class="cap">上方是合成的追拍画面，下方是同一时刻的左前、前、右前三路相机。4 段城市道路，按真实速度播放（每秒 5 帧）。</p>
+</div>
+<h2 id="problem">要解决什么问题</h2>
+<p>Reality View 是特斯拉在 FSD v15 里推出的<a href="https://driveteslacanada.ca/news/tesla-reality-view/">车机显示</a>：用第三人称的真实感画面，代替抽象的行车可视化。这个项目想弄清楚，只用车上的传感器，怎样合成这样一幅画面。</p>
+<figure class="figure" data-fig="chase-camera">
+  <div class="fig-scroll" title="点击放大，再点一次或按 Esc 还原"><svg class="fig" viewBox="0 0 1000 292" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="侧视示意图：虚拟相机在自车后方 6.5 米、离地 3.4 米，水平朝前；真实的环视相机都装在车身上，激光雷达在车顶。"><defs><linearGradient id="cc-view" x1="0" x2="1"><stop offset="0" stop-color="var(--brand)" stop-opacity=".24"/><stop offset="1" stop-color="var(--brand)" stop-opacity=".05"/></linearGradient></defs><path d="M150,116.4 L985,24.4 V232 H336.5 Z" fill="url(#cc-view)"/><path d="M150,116.4 H985" stroke="var(--brand)" stroke-width="1.2" stroke-dasharray="6 5"/><path d="M20,232 H985" stroke="var(--border-strong)" stroke-width="2"/><path d="M372.7,217.7 L371.7,199.7 Q372.7,193.9 381.2,192.6 L396.5,180.3 Q405.0,175.9 420.3,175.9 L456.0,176.6 Q467.9,177.6 476.4,183.7 L494.1,195.3 L522.3,199.4 Q532.5,201.4 533.5,209.6 L533.5,217.7 Q532.8,221.1 527.4,221.1 L377.8,221.1 Q373.4,221.1 372.7,217.7 Z" fill="var(--surface)" stroke="var(--text-2)" stroke-width="1.6" stroke-linejoin="round"/><path d="M398.9,193.2 L409.1,182.4 Q413.5,180.0 420.3,180.0 L454.3,180.7 Q462.8,181.7 469.6,186.4 L481.5,194.6 Z" fill="var(--surface-3)" stroke="var(--text-2)" stroke-width="1"/><path d="M437.3,180.3 L437.3,193.9" stroke="var(--text-2)" stroke-width="1"/><circle cx="403.3" cy="220.4" r="11.6" fill="var(--text-2)"/><circle cx="403.3" cy="220.4" r="5.8" fill="var(--surface)"/><circle cx="501.9" cy="220.4" r="11.6" fill="var(--text-2)"/><circle cx="501.9" cy="220.4" r="5.8" fill="var(--surface)"/><path d="M821.5,217.7 L820.5,199.7 Q821.5,193.9 830.0,192.6 L845.3,180.3 Q853.8,175.9 869.1,175.9 L904.8,176.6 Q916.7,177.6 925.2,183.7 L942.9,195.3 L971.1,199.4 Q981.3,201.4 982.3,209.6 L982.3,217.7 Q981.6,221.1 976.2,221.1 L826.6,221.1 Q822.2,221.1 821.5,217.7 Z" fill="var(--surface-2)" stroke="var(--muted)" stroke-width="1.6" stroke-linejoin="round"/><path d="M847.7,193.2 L857.9,182.4 Q862.3,180.0 869.1,180.0 L903.1,180.7 Q911.6,181.7 918.4,186.4 L930.3,194.6 Z" fill="var(--surface-3)" stroke="var(--muted)" stroke-width="1"/><path d="M886.1,180.3 L886.1,193.9" stroke="var(--muted)" stroke-width="1"/><circle cx="852.1" cy="220.4" r="11.6" fill="var(--text-2)"/><circle cx="852.1" cy="220.4" r="5.8" fill="var(--surface)"/><circle cx="950.7" cy="220.4" r="11.6" fill="var(--text-2)"/><circle cx="950.7" cy="220.4" r="5.8" fill="var(--surface)"/><path d="M374.4,197.3 l-34,-15 v30 Z" fill="var(--warn)" opacity=".22"/><circle cx="374.4" cy="197.3" r="4" fill="var(--warn)"/><path d="M471.3,198.0 l34,-15 v30 Z" fill="var(--warn)" opacity=".22"/><circle cx="471.3" cy="198.0" r="4" fill="var(--warn)"/><path d="M473.0,184.4 l34,-15 v30 Z" fill="var(--warn)" opacity=".22"/><circle cx="473.0" cy="184.4" r="4" fill="var(--warn)"/><rect x="426.6" y="166.9" width="18" height="9" rx="3" fill="var(--ok)" stroke="none" stroke-width="1.2"/><text x="435.6" y="159.9" font-size="13" font-weight="600" fill="var(--ok)" text-anchor="middle">激光雷达</text><rect x="120" y="105.4" width="24" height="22" rx="4" fill="var(--brand)" stroke="none" stroke-width="1.2"/><path d="M144,111.4 l9,-6 v22 l-9,-6 Z" fill="var(--brand)"/><text x="118" y="76.4" font-size="15" font-weight="700" fill="var(--brand)" text-anchor="start">虚拟相机</text><text x="118" y="94.4" font-size="13" font-weight="400" fill="var(--text-2)" text-anchor="start">水平朝前，画面由算法合成</text><path d="M82,116.4 h12 M88,116.4 V232 M82,232 h12" stroke="var(--text-2)" stroke-width="1.3" fill="none"/><text x="78" y="179.2" font-size="14" font-weight="700" fill="var(--text)" text-anchor="end">3.4 m</text><path d="M150,250 v12 M150,256 H371.0 M371.0,250 v12" stroke="var(--text-2)" stroke-width="1.3" fill="none"/><path d="M150,132.4 V248" stroke="var(--border-strong)" stroke-width="1.2" stroke-dasharray="3 4"/><text x="260.5" y="276" font-size="14" font-weight="700" fill="var(--text)" text-anchor="middle">6.5 m</text><text x="452.6" y="260" font-size="14" font-weight="700" fill="var(--text)" text-anchor="middle">自车</text><text x="901.4" y="260" font-size="13.5" font-weight="400" fill="var(--muted)" text-anchor="middle">前车</text><path d="M508.7,187.8 L553.4,172.5" stroke="var(--warn)" stroke-width="1.2"/><text x="561.4" y="169.1" font-size="14" font-weight="700" fill="var(--warn)" text-anchor="start">真实的环视相机</text><text x="561.4" y="187.1" font-size="13" font-weight="400" fill="var(--text-2)" text-anchor="start">装在车身上，视点低</text><text x="977" y="76.4" font-size="13" font-weight="600" fill="var(--brand)" text-anchor="end">虚拟相机看到的范围</text></svg></div>
+</figure>
+<p>虚拟相机固定在自车后方 6.5 米、离地 3.4 米，水平朝前，车上并没有一台相机在这个位置。难点有两个：</p>
+<ul>
+<li><strong>很多区域没有直接拍到。</strong>换到这个视角以后，自车下方的路面、被其他车辆挡住的地方，都要靠历史帧或生成来补。</li>
+<li><strong>画面要在时间上连续。</strong>补出来的内容不能逐帧跳变，近处的车辆、行人和护栏还要保持可信的形状。</li>
+</ul>
+<p>做法是让几何和规则来组织整条流程：能从真实照片里取到的像素，按深度搬到新视角；取不到的，再交给几个小模型补全。</p>
+<h2 id="pipeline">整条流程</h2>
+<p>一帧画面要经过五个阶段、十二步。点击任意一步，可以在下方看到它的输出。</p>
+<div class="show show-flow">
+<div class="show-phases">
+<div class="show-phase"><p class="show-phase-h">看懂场景</p><a class="show-node k-io" href="#stage-1"><span class="n">1</span><span class="t">输入</span></a><a class="show-node k-model" href="#stage-2"><span class="n">2</span><span class="t">多相机深度</span><span class="p">35.8M</span></a><a class="show-node k-model" href="#stage-3"><span class="n">3</span><span class="t">语义分割</span><span class="p">3.7M</span></a></div>
+<div class="show-phase"><p class="show-phase-h">换到追拍视角</p><a class="show-node k-geom" href="#stage-4"><span class="n">4</span><span class="t">场景记忆与射线查询</span></a><a class="show-node k-geom" href="#stage-5"><span class="n">5</span><span class="t">可靠观测选择</span></a></div>
+<div class="show-phase split"><p class="show-phase-h">两条支路补全</p><a class="show-node k-model" href="#stage-6"><span class="n">6</span><span class="t">背景生成</span><span class="p">51.7M</span></a><a class="show-node k-model" href="#stage-7"><span class="n">7</span><span class="t">动态目标成像</span><span class="p">7.2M</span></a></div>
+<div class="show-phase"><p class="show-phase-h">合成与稳定</p><a class="show-node k-geom" href="#stage-8"><span class="n">8</span><span class="t">遮挡与接地合成</span></a><a class="show-node k-model" href="#stage-9"><span class="n">9</span><span class="t">时序融合与修复</span><span class="p">1.5M</span></a><a class="show-node k-geom" href="#stage-10"><span class="n">10</span><span class="t">叠加自车</span></a></div>
+<div class="show-phase"><p class="show-phase-h">离线精修</p><a class="show-node k-post" href="#stage-11"><span class="n">11</span><span class="t">一步扩散精修</span></a><a class="show-node k-rule" href="#stage-11"><span class="n">12</span><span class="t">行人区域回贴</span></a></div>
+</div>
+<ul class="show-legend"><li class="k-io"><i></i>输入</li><li class="k-model"><i></i>学习模块</li><li class="k-geom"><i></i>几何运算</li><li class="k-rule"><i></i>规则</li><li class="k-post"><i></i>离线精修</li></ul>
+</div>
+<h2 id="stages">每一步的输出</h2>
+<p>下面的图都取自同一时刻：傍晚的一个城市路口。</p>
+<div class="show show-stages">
+<nav class="show-thumbs" aria-label="选择步骤"><a href="#stage-1" title="输入"><img src="/public/realityview/stage-01-cams.jpg" alt="输入" loading="lazy">1</a><a href="#stage-2" title="多相机深度"><img src="/public/realityview/stage-02-depth.jpg" alt="多相机深度" loading="lazy">2</a><a href="#stage-3" title="语义分割"><img src="/public/realityview/stage-03-sem.jpg" alt="语义分割" loading="lazy">3</a><a href="#stage-4" title="场景记忆与射线查询"><img src="/public/realityview/stage-04-surf.jpg" alt="场景记忆与射线查询" loading="lazy">4</a><a href="#stage-5" title="可靠观测选择"><img src="/public/realityview/stage-05-ray.jpg" alt="可靠观测选择" loading="lazy">5</a><a href="#stage-6" title="背景生成"><img src="/public/realityview/stage-06-static.jpg" alt="背景生成" loading="lazy">6</a><a href="#stage-7" title="动态目标成像"><img src="/public/realityview/stage-07-dyn.jpg" alt="动态目标成像" loading="lazy">7</a><a href="#stage-8" title="遮挡与接地合成"><img src="/public/realityview/stage-08-comp.jpg" alt="遮挡与接地合成" loading="lazy">8</a><a href="#stage-9" title="时序融合与修复"><img src="/public/realityview/stage-09-fuse.jpg" alt="时序融合与修复" loading="lazy">9</a><a href="#stage-10" title="叠加自车"><img src="/public/realityview/stage-10-ego.jpg" alt="叠加自车" loading="lazy">10</a><a href="#stage-11" title="一步扩散精修与行人回贴"><img src="/public/realityview/stage-11-final.jpg" alt="一步扩散精修与行人回贴" loading="lazy">11–12</a></nav>
+<div class="show-list" aria-live="polite">
+<figure class="show-stage k-io" id="stage-1"><div class="pic"><div class="pic-labels"><span>左前</span><span>前</span><span>右前</span></div><img src="/public/realityview/stage-01-cams.jpg" alt="六路相机里的三路：左前、前、右前。" loading="lazy"></div>
+<figcaption><div class="h"><span class="n">1</span><h3>输入</h3></div><p>六路环视相机（当前帧与历史帧）、激光雷达、3D 目标框与轨迹、自车位姿。</p><p class="see">看图：六路相机里的三路：左前、前、右前。</p></figcaption></figure>
+<figure class="show-stage k-model" id="stage-2"><div class="pic"><img src="/public/realityview/stage-02-depth.jpg" alt="前视相机的米制深度，近处偏红、远处偏蓝；天空没有深度，涂成深色。" loading="lazy"></div>
+<figcaption><div class="h"><span class="n">2</span><h3>多相机深度</h3><span class="k">学习模块 · 35.8M</span></div><p>用 Depth Anything 3 Small 联合编码六路相机，得到深度、置信度和跨相机特征，再用激光雷达校准成米制深度。</p><p class="see">看图：前视相机的米制深度，近处偏红、远处偏蓝；天空没有深度，涂成深色。</p></figcaption></figure>
+<figure class="show-stage k-model" id="stage-3"><div class="pic"><img src="/public/realityview/stage-03-sem.jpg" alt="前视相机的分割结果，一种颜色代表一类。" loading="lazy"></div>
+<figcaption><div class="h"><span class="n">3</span><h3>语义分割</h3><span class="k">学习模块 · 3.7M</span></div><p>把画面分成 19 类街景语义，区分路面、植被、天空、建筑和交通参与者。</p><p class="see">看图：前视相机的分割结果，一种颜色代表一类。</p></figcaption></figure>
+<figure class="show-stage k-geom" id="stage-4"><div class="pic"><img src="/public/realityview/stage-04-surf.jpg" alt="追拍视角下每个像素命中的表面深度。" loading="lazy"></div>
+<figcaption><div class="h"><span class="n">4</span><h3>场景记忆与射线查询</h3><span class="k">几何运算</span></div><p>三维场景记忆随里程计更新。从虚拟相机逐像素发射射线，求出追拍视角下的表面深度。虚拟相机做因果平滑，不随车身颠簸。</p><p class="see">看图：追拍视角下每个像素命中的表面深度。</p></figcaption></figure>
+<figure class="show-stage k-geom" id="stage-5"><div class="pic"><img src="/public/realityview/stage-05-ray.jpg" alt="沿射线取到的颜色（1/4 分辨率）；黑色是没有任何可靠观测的地方。" loading="lazy"></div>
+<figcaption><div class="h"><span class="n">5</span><h3>可靠观测选择</h3><span class="k">几何运算</span></div><p>沿每条射线，从各相机、各历史时刻中挑出最可靠的观测，得到这个像素的颜色。</p><p class="see">看图：沿射线取到的颜色（1/4 分辨率）；黑色是没有任何可靠观测的地方。</p></figcaption></figure>
+<figure class="show-stage k-model" id="stage-6"><div class="pic"><img src="/public/realityview/stage-06-static.jpg" alt="只有静态场景，车辆和行人都被移走了。" loading="lazy"></div>
+<figcaption><div class="h"><span class="n">6</span><h3>背景生成</h3><span class="k">学习模块 · 51.7M</span></div><p>全图生成，补齐看不到的区域，再用原分辨率照片恢复细节。</p><p><b>规则层：</b>静态细节回注；保护细杆与标牌；处理近处护栏；低速目标归入静态。</p><p class="see">看图：只有静态场景，车辆和行人都被移走了。</p></figcaption></figure>
+<figure class="show-stage k-model" id="stage-7"><div class="pic"><img src="/public/realityview/stage-07-dyn.jpg" alt="车辆、骑手和它们的接触阴影；中间的暗影属于自车。" loading="lazy"></div>
+<figcaption><div class="h"><span class="n">7</span><h3>动态目标成像</h3><span class="k">学习模块 · 7.2M</span></div><p>每个目标按轨迹映射到自身坐标系，由三维体特征、材质和分尺度成像生成外观。行人和骑手的轮廓由 SAM 2.1 逐帧提取。</p><p><b>规则层：</b>车辆纹理记忆；贴地与接触阴影；照片细节回注。</p><p class="see">看图：车辆、骑手和它们的接触阴影；中间的暗影属于自车。</p></figcaption></figure>
+<figure class="show-stage k-geom" id="stage-8"><div class="pic"><img src="/public/realityview/stage-08-comp.jpg" alt="静态背景与动态目标合在一起。" loading="lazy"></div>
+<figcaption><div class="h"><span class="n">8</span><h3>遮挡与接地合成</h3><span class="k">几何运算</span></div><p>按深度处理前后遮挡，把车辆和行人落到局部地面上。</p><p class="see">看图：静态背景与动态目标合在一起。</p></figcaption></figure>
+<figure class="show-stage k-model" id="stage-9"><div class="pic"><img src="/public/realityview/stage-09-fuse.jpg" alt="接缝和闪烁减少。" loading="lazy"></div>
+<figcaption><div class="h"><span class="n">9</span><h3>时序融合与修复</h3><span class="k">学习模块 · 1.5M</span></div><p>上一帧的结果按运动对齐后，与本帧整图融合并修复。</p><p class="see">看图：接缝和闪烁减少。</p></figcaption></figure>
+<figure class="show-stage k-geom" id="stage-10"><div class="pic"><img src="/public/realityview/stage-10-ego.jpg" alt="离线精修之前的渲染结果。" loading="lazy"></div>
+<figcaption><div class="h"><span class="n">10</span><h3>叠加自车</h3><span class="k">几何运算</span></div><p>把自车模型和它的阴影叠加到画面上。</p><p class="see">看图：离线精修之前的渲染结果。</p></figcaption></figure>
+<figure class="show-stage k-post" id="stage-11"><div class="pic"><img src="/public/realityview/stage-11-final.jpg" alt="最终画面。背景的扭曲和块状纹理明显减少；这一刻行人很远，两步的输出相同，所以只放一张。" loading="lazy"></div>
+<figcaption><div class="h"><span class="n">11–12</span><h3>一步扩散精修与行人回贴</h3><span class="k">离线精修</span></div><p>微调后的 Difix 一步去噪并校正色度，去掉扭曲、重影和块状噪声；然后把行人区域按比例换回精修前的像素，避免精修改变人形。</p><p class="see">看图：最终画面。背景的扭曲和块状纹理明显减少；这一刻行人很远，两步的输出相同，所以只放一张。</p></figcaption></figure>
+</div>
+<div class="show-nav"><button type="button">← 上一步</button><button type="button">下一步 →</button></div>
+</div>
+<script>
+(function () {
+  var all = function (sel, base) { return Array.prototype.slice.call((base || document).querySelectorAll(sel)); };
+  all(".show-video").forEach(function (box) {
+    var v = box.querySelector("video"), btns = all(".show-chapters button", box);
+    var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var net = navigator.connection || {}, held = calm || net.saveData || window.innerWidth < 760;
+    var cur = 0;
+    function mark() { btns.forEach(function (b, i) { b.setAttribute("aria-current", i === cur ? "true" : "false"); }); }
+    function start() { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    function open(i) { cur = i; v.removeAttribute("poster"); v.src = btns[i].getAttribute("data-src"); mark(); start(); }
+    btns.forEach(function (b, i) { b.addEventListener("click", function () { open(i); }); });
+    v.addEventListener("ended", function () { open((cur + 1) % btns.length); });      // the clips play as one reel
+    mark();
+    if (!held) { v.muted = true; start(); }
+  });
+  all(".show-stages").forEach(function (box) {
+    var figs = all(".show-stage", box), thumbs = all(".show-thumbs a", box), nav = all(".show-nav button", box), cur = -1;
+    var at = function (id) { return figs.map(function (f) { return f.id; }).indexOf(id); };
+    function show(i) {
+      if (i < 0 || i >= figs.length) return;
+      cur = i;
+      figs.forEach(function (f, k) { f.classList.toggle("on", k === i); });
+      thumbs.forEach(function (a, k) { a.setAttribute("aria-current", k === i ? "true" : "false"); });
+      var strip = thumbs[i].parentNode;
+      if (strip.scrollWidth > strip.clientWidth) strip.scrollLeft = thumbs[i].offsetLeft - (strip.clientWidth - thumbs[i].offsetWidth) / 2;
+      nav[0].disabled = i === 0; nav[1].disabled = i === figs.length - 1;
+      [i - 1, i + 1].forEach(function (k) { if (figs[k]) figs[k].querySelector("img").loading = "eager"; });
+    }
+    box.classList.add("is-live");
+    show(Math.max(0, at(location.hash.slice(1))));
+    if (at(location.hash.slice(1)) >= 0) box.scrollIntoView();
+    all('a[href^="#stage-"]').forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        var i = at(a.getAttribute("href").slice(1));
+        if (i < 0) return;
+        e.preventDefault(); show(i);
+        if (!box.contains(a)) box.scrollIntoView({ block: "start" });
+      });
+    });
+    nav[0].addEventListener("click", function () { show(cur - 1); });
+    nav[1].addEventListener("click", function () { show(cur + 1); });
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") { show(cur - 1); } else if (e.key === "ArrowRight") { show(cur + 1); } else return;
+      e.preventDefault(); if (box.querySelector(".show-thumbs").contains(document.activeElement)) thumbs[cur].focus();
+    });
+  });
+})();
+</script>
+<h2 id="models">用到的模型</h2>
+<p>核心部分是五个模型，合计约 100M 参数，每帧都要运行。另外两个更大的模型不计入这 100M。</p>
+<div class="show show-params">
+<table>
+<thead><tr><th>模型</th><th class="num">参数量</th><th>作用与运行方式</th></tr></thead>
+<tbody>
+<tr><td>背景生成<span class="bar"><i style="width:100.0%"></i></span></td><td class="num">51.7M</td><td>核心，逐帧</td></tr>
+<tr><td>多相机深度（Depth Anything 3 Small）<span class="bar"><i style="width:69.2%"></i></span></td><td class="num">35.8M</td><td>核心，逐帧</td></tr>
+<tr><td>动态目标成像<span class="bar"><i style="width:13.9%"></i></span></td><td class="num">7.2M</td><td>核心，逐帧</td></tr>
+<tr><td>语义分割<span class="bar"><i style="width:7.2%"></i></span></td><td class="num">3.7M</td><td>核心，逐帧</td></tr>
+<tr><td>时序融合与修复<span class="bar"><i style="width:2.9%"></i></span></td><td class="num">1.5M</td><td>核心，逐帧</td></tr>
+<tr><td>SAM 2.1</td><td class="num">约 224M</td><td>行人和骑手的轮廓，逐帧</td></tr>
+<tr><td>Difix</td><td class="num">约 1B</td><td>一步扩散精修，离线后处理</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="limits">目前的边界</h2>
+<ul>
+<li><strong>离线原型，不是实时系统。</strong>最后的扩散精修是离线后处理；整套流程没有做过实车测试。</li>
+<li><strong>目标框来自人工标注。</strong>3D 目标框和轨迹还没有接入在线感知的结果。</li>
+<li><strong>隐私处理。</strong>画面中能看清的车牌和近处人脸做了模糊处理，所以个别车尾和头部会有一块模糊。</li>
+</ul>
   </div>
 
   <footer class="post-meta">
