@@ -3,37 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <script>(function(){var d=document.documentElement;d.classList.add("js");var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}d.setAttribute("data-theme",t)})();</script>
+  <script>try{if(sessionStorage.getItem("site-access")||localStorage.getItem("site-access"))document.documentElement.classList.add("lock-wait")}catch(e){}</script>
+  <meta name="site-lock" content="1">
+  <meta name="robots" content="noindex, nofollow">
 
-  <title>Reproducing Reality View: a chase-camera picture · Yang Hao</title>
-  <meta name="description" content="Frame by frame, the car&#x27;s surround cameras and LiDAR are turned into the picture of a virtual camera that follows behind it.">
-  <meta name="author" content="Yang Hao">
-  <meta name="keywords" content="Yang Hao, 杨豪, model quantization, 模型量化, QAT, PTQ, model deployment, 模型部署, TensorRT, QNN, Horizon J6, AXERA, end-to-end driving, 端到端, VLA, large-model quantization, autonomous driving, ML infrastructure">
-
-  <meta property="og:site_name" content="Yang Hao (杨豪)">
-  <meta property="og:title" content="Reproducing Reality View: a chase-camera picture · Yang Hao">
-  <meta property="og:description" content="Frame by frame, the car&#x27;s surround cameras and LiDAR are turned into the picture of a virtual camera that follows behind it.">
-  <meta property="og:type" content="article">
-  <meta property="og:url" content="https://www.howellyang.com/projects/realityview/">
-  <meta property="og:image" content="https://www.howellyang.com/public/realityview/reel.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-
-  <link rel="canonical" href="https://www.howellyang.com/projects/realityview/">
-  <link rel="alternate" hreflang="zh-CN" href="https://www.howellyang.com/zh/projects/realityview/">
-  <link rel="alternate" hreflang="en" href="https://www.howellyang.com/projects/realityview/">
-  <meta property="og:locale" content="en_US">
+  <title>Access password required · Yang Hao</title>
 
   <link rel="stylesheet" href="/public/font-awesome/css/font-awesome.min.css">
-  <link rel="stylesheet" href="/css/syntax.css">
-  <link rel="stylesheet" href="/css/site.css?v=8d24c09e18">
+  <link rel="stylesheet" href="/css/site.css?v=3e8d2a0b07">
 
   <link rel="icon" href="/assets/favicon.ico">
   <link rel="apple-touch-icon" href="/public/img/avatar.jpg">
 </head>
 
-<body class="is-page lang-en">
-<a class="skip-link" href="#main">Skip to content</a>
+<body class="is-page is-locked lang-en">
 <header class="site-header">
   <div class="container header-inner">
     <a class="site-name" href="/"><span class="brand-mark" aria-hidden="true">YH</span><span class="site-name-text">Yang Hao<span class="site-name-zh">杨豪</span></span></a>
@@ -50,176 +34,22 @@
 </header>
 
 <main id="main" class="container">
-<article class="project-page">
-  <nav class="crumbs" aria-label="Breadcrumb">
-    <a href="/">Home</a><span aria-hidden="true">/</span><a href="/#projects">Projects</a>
-  </nav>
-
-  <header class="pp-header">
-    <h1 class="pp-title">Reproducing Reality View: a chase-camera picture</h1>
-    <p class="pp-summary">Frame by frame, the car&#x27;s surround cameras and LiDAR are turned into the picture of a virtual camera that follows behind it.</p>
-    <p class="pp-meta"><span><i class="fa fa-building-o" aria-hidden="true"></i> Personal study</span><span><i class="fa fa-calendar-o" aria-hidden="true"></i> December 2026</span><span><i class="fa fa-user" aria-hidden="true"></i> Offline prototype</span>
-    </p>
-    <div class="pp-metrics">
-      <div class="pp-metric"><span class="metric-value">6 + LiDAR</span><span class="metric-label">surround cameras and LiDAR in, plus 3D object boxes</span></div>
-      <div class="pp-metric"><span class="metric-value">1024 × 512</span><span class="metric-label">output resolution, 5 frames per second</span></div>
-      <div class="pp-metric"><span class="metric-value">~100M</span><span class="metric-label">parameters in the core models; geometry and rules have none</span></div>
+<section id="lock-card" class="lock-card" aria-labelledby="lock-title">
+  <div class="lock-icon" aria-hidden="true"><i class="fa fa-lock"></i></div>
+  <h1 id="lock-title">Access password required</h1>
+  <p class="lock-lead">The home page is public. Project and article pages can be read after entering the access password.</p>
+  <form id="lock-form" class="lock-form">
+    <label for="lock-pass">Access password</label>
+    <div class="lock-row">
+      <input id="lock-pass" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+      <button class="btn" type="submit">Unlock</button>
     </div>
-    <ul class="tags" aria-label="Topics"><li>Novel view synthesis</li><li>Scene reconstruction</li><li>Depth estimation</li><li>Temporal consistency</li>
-    </ul>
-  </header>
-  <details class="toc" open>
-    <summary>On this page</summary>
-    <nav id="TableOfContents">
-  <ul>
-    <li><a href="#result">The result</a></li>
-    <li><a href="#problem">What makes it hard</a></li>
-    <li><a href="#pipeline">The pipeline</a></li>
-    <li><a href="#stages">What each step produces</a></li>
-    <li><a href="#models">The models involved</a></li>
-    <li><a href="#limits">Where it stands</a></li>
-  </ul>
-</nav>
-  </details>
-
-  <div class="pp-content">
-<h2 id="result">The result</h2>
-<div class="show show-video">
-<video src="/public/realityview/clip-1.mp4" poster="/public/realityview/reel.jpg" width="1024" height="686" muted playsinline controls preload="metadata" aria-label="Synthesized chase-camera video, four city drives"></video>
-<div class="show-chapters" role="group" aria-label="Jump to a scene"><button type="button" data-src="/public/realityview/clip-1.mp4">Busy intersection</button><button type="button" data-src="/public/realityview/clip-2.mp4">Tree-lined road</button><button type="button" data-src="/public/realityview/clip-3.mp4">Night market</button><button type="button" data-src="/public/realityview/clip-4.mp4">Residential crossing</button></div>
-<p class="cap">Top: the synthesized chase view. Bottom: the front-left, front and front-right cameras at the same moment. Four city drives at real speed (5 frames per second).</p>
-</div>
-<h2 id="problem">What makes it hard</h2>
-<p>Reality View is the <a href="https://driveteslacanada.ca/news/tesla-reality-view/">in-car display</a> Tesla introduced with FSD v15: a realistic third-person picture in place of the usual abstract driving visualization. This project asks how such a picture can be put together from the sensors on the car alone.</p>
-<figure class="figure" data-fig="chase-camera">
-  <div class="fig-scroll" title="Click to enlarge; click again or press Esc to close"><svg class="fig" viewBox="0 0 1000 292" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Side view: the virtual camera is 6.5 m behind the car and 3.4 m above the ground, looking straight ahead; the real surround cameras are mounted on the car body and the LiDAR on the roof."><defs><linearGradient id="cc-view" x1="0" x2="1"><stop offset="0" stop-color="var(--brand)" stop-opacity=".24"/><stop offset="1" stop-color="var(--brand)" stop-opacity=".05"/></linearGradient></defs><path d="M150,116.4 L985,24.4 V232 H336.5 Z" fill="url(#cc-view)"/><path d="M150,116.4 H985" stroke="var(--brand)" stroke-width="1.2" stroke-dasharray="6 5"/><path d="M20,232 H985" stroke="var(--border-strong)" stroke-width="2"/><path d="M372.7,217.7 L371.7,199.7 Q372.7,193.9 381.2,192.6 L396.5,180.3 Q405.0,175.9 420.3,175.9 L456.0,176.6 Q467.9,177.6 476.4,183.7 L494.1,195.3 L522.3,199.4 Q532.5,201.4 533.5,209.6 L533.5,217.7 Q532.8,221.1 527.4,221.1 L377.8,221.1 Q373.4,221.1 372.7,217.7 Z" fill="var(--surface)" stroke="var(--text-2)" stroke-width="1.6" stroke-linejoin="round"/><path d="M398.9,193.2 L409.1,182.4 Q413.5,180.0 420.3,180.0 L454.3,180.7 Q462.8,181.7 469.6,186.4 L481.5,194.6 Z" fill="var(--surface-3)" stroke="var(--text-2)" stroke-width="1"/><path d="M437.3,180.3 L437.3,193.9" stroke="var(--text-2)" stroke-width="1"/><circle cx="403.3" cy="220.4" r="11.6" fill="var(--text-2)"/><circle cx="403.3" cy="220.4" r="5.8" fill="var(--surface)"/><circle cx="501.9" cy="220.4" r="11.6" fill="var(--text-2)"/><circle cx="501.9" cy="220.4" r="5.8" fill="var(--surface)"/><path d="M821.5,217.7 L820.5,199.7 Q821.5,193.9 830.0,192.6 L845.3,180.3 Q853.8,175.9 869.1,175.9 L904.8,176.6 Q916.7,177.6 925.2,183.7 L942.9,195.3 L971.1,199.4 Q981.3,201.4 982.3,209.6 L982.3,217.7 Q981.6,221.1 976.2,221.1 L826.6,221.1 Q822.2,221.1 821.5,217.7 Z" fill="var(--surface-2)" stroke="var(--muted)" stroke-width="1.6" stroke-linejoin="round"/><path d="M847.7,193.2 L857.9,182.4 Q862.3,180.0 869.1,180.0 L903.1,180.7 Q911.6,181.7 918.4,186.4 L930.3,194.6 Z" fill="var(--surface-3)" stroke="var(--muted)" stroke-width="1"/><path d="M886.1,180.3 L886.1,193.9" stroke="var(--muted)" stroke-width="1"/><circle cx="852.1" cy="220.4" r="11.6" fill="var(--text-2)"/><circle cx="852.1" cy="220.4" r="5.8" fill="var(--surface)"/><circle cx="950.7" cy="220.4" r="11.6" fill="var(--text-2)"/><circle cx="950.7" cy="220.4" r="5.8" fill="var(--surface)"/><path d="M374.4,197.3 l-34,-15 v30 Z" fill="var(--warn)" opacity=".22"/><circle cx="374.4" cy="197.3" r="4" fill="var(--warn)"/><path d="M471.3,198.0 l34,-15 v30 Z" fill="var(--warn)" opacity=".22"/><circle cx="471.3" cy="198.0" r="4" fill="var(--warn)"/><path d="M473.0,184.4 l34,-15 v30 Z" fill="var(--warn)" opacity=".22"/><circle cx="473.0" cy="184.4" r="4" fill="var(--warn)"/><rect x="426.6" y="166.9" width="18" height="9" rx="3" fill="var(--ok)" stroke="none" stroke-width="1.2"/><text x="435.6" y="159.9" font-size="13" font-weight="600" fill="var(--ok)" text-anchor="middle">LiDAR</text><rect x="120" y="105.4" width="24" height="22" rx="4" fill="var(--brand)" stroke="none" stroke-width="1.2"/><path d="M144,111.4 l9,-6 v22 l-9,-6 Z" fill="var(--brand)"/><text x="118" y="76.4" font-size="15" font-weight="700" fill="var(--brand)" text-anchor="start">Virtual camera</text><text x="118" y="94.4" font-size="13" font-weight="400" fill="var(--text-2)" text-anchor="start">looks straight ahead; picture is synthesized</text><path d="M82,116.4 h12 M88,116.4 V232 M82,232 h12" stroke="var(--text-2)" stroke-width="1.3" fill="none"/><text x="78" y="179.2" font-size="14" font-weight="700" fill="var(--text)" text-anchor="end">3.4 m</text><path d="M150,250 v12 M150,256 H371.0 M371.0,250 v12" stroke="var(--text-2)" stroke-width="1.3" fill="none"/><path d="M150,132.4 V248" stroke="var(--border-strong)" stroke-width="1.2" stroke-dasharray="3 4"/><text x="260.5" y="276" font-size="14" font-weight="700" fill="var(--text)" text-anchor="middle">6.5 m</text><text x="452.6" y="260" font-size="14" font-weight="700" fill="var(--text)" text-anchor="middle">Ego car</text><text x="901.4" y="260" font-size="13.5" font-weight="400" fill="var(--muted)" text-anchor="middle">Car ahead</text><path d="M508.7,187.8 L553.4,172.5" stroke="var(--warn)" stroke-width="1.2"/><text x="561.4" y="169.1" font-size="14" font-weight="700" fill="var(--warn)" text-anchor="start">Real surround cameras</text><text x="561.4" y="187.1" font-size="13" font-weight="400" fill="var(--text-2)" text-anchor="start">on the car body, low viewpoint</text><text x="977" y="76.4" font-size="13" font-weight="600" fill="var(--brand)" text-anchor="end">what the virtual camera sees</text></svg></div>
-</figure>
-<p>The virtual camera sits 6.5 m behind the car and 3.4 m above the ground, looking straight ahead. No real camera is there, which raises two problems:</p>
-<ul>
-<li><strong>Much of the view was never photographed directly.</strong> From this position, the road under the car and whatever other vehicles hide have to come from earlier frames or be generated.</li>
-<li><strong>The picture has to hold together over time.</strong> Filled-in content must not flicker, and nearby vehicles, pedestrians and guardrails need to keep a believable shape.</li>
-</ul>
-<p>Geometry and rules organize the whole pipeline: pixels that exist in a real photo are carried to the new view by depth, and only the rest is left to a few small models.</p>
-<h2 id="pipeline">The pipeline</h2>
-<p>Each frame goes through five phases and twelve steps. Click a step to see its output below.</p>
-<div class="show show-flow">
-<div class="show-phases">
-<div class="show-phase"><p class="show-phase-h">Read the scene</p><a class="show-node k-io" href="#stage-1"><span class="n">1</span><span class="t">Input</span></a><a class="show-node k-model" href="#stage-2"><span class="n">2</span><span class="t">Multi-camera depth</span><span class="p">35.8M</span></a><a class="show-node k-model" href="#stage-3"><span class="n">3</span><span class="t">Semantic segmentation</span><span class="p">3.7M</span></a></div>
-<div class="show-phase"><p class="show-phase-h">Move to the new view</p><a class="show-node k-geom" href="#stage-4"><span class="n">4</span><span class="t">Scene memory and ray query</span></a><a class="show-node k-geom" href="#stage-5"><span class="n">5</span><span class="t">Pick reliable observations</span></a></div>
-<div class="show-phase split"><p class="show-phase-h">Fill in two branches</p><a class="show-node k-model" href="#stage-6"><span class="n">6</span><span class="t">Background generation</span><span class="p">51.7M</span></a><a class="show-node k-model" href="#stage-7"><span class="n">7</span><span class="t">Moving objects</span><span class="p">7.2M</span></a></div>
-<div class="show-phase"><p class="show-phase-h">Compose and stabilize</p><a class="show-node k-geom" href="#stage-8"><span class="n">8</span><span class="t">Occlusion and grounding</span></a><a class="show-node k-model" href="#stage-9"><span class="n">9</span><span class="t">Temporal fusion and repair</span><span class="p">1.5M</span></a><a class="show-node k-geom" href="#stage-10"><span class="n">10</span><span class="t">Add the ego car</span></a></div>
-<div class="show-phase"><p class="show-phase-h">Refine offline</p><a class="show-node k-post" href="#stage-11"><span class="n">11</span><span class="t">Diffusion refinement</span></a><a class="show-node k-rule" href="#stage-11"><span class="n">12</span><span class="t">Restore pedestrians</span></a></div>
-</div>
-<ul class="show-legend"><li class="k-io"><i></i>Input</li><li class="k-model"><i></i>Learned</li><li class="k-geom"><i></i>Geometry</li><li class="k-rule"><i></i>Rule</li><li class="k-post"><i></i>Offline</li></ul>
-</div>
-<h2 id="stages">What each step produces</h2>
-<p>All pictures below are the same moment: a city intersection at dusk.</p>
-<div class="show show-stages">
-<nav class="show-thumbs" aria-label="Choose a step"><a href="#stage-1" title="Input"><img src="/public/realityview/stage-01-cams.jpg" alt="Input" loading="lazy">1</a><a href="#stage-2" title="Multi-camera depth"><img src="/public/realityview/stage-02-depth.jpg" alt="Multi-camera depth" loading="lazy">2</a><a href="#stage-3" title="Semantic segmentation"><img src="/public/realityview/stage-03-sem.jpg" alt="Semantic segmentation" loading="lazy">3</a><a href="#stage-4" title="Scene memory and ray query"><img src="/public/realityview/stage-04-surf.jpg" alt="Scene memory and ray query" loading="lazy">4</a><a href="#stage-5" title="Pick reliable observations"><img src="/public/realityview/stage-05-ray.jpg" alt="Pick reliable observations" loading="lazy">5</a><a href="#stage-6" title="Background generation"><img src="/public/realityview/stage-06-static.jpg" alt="Background generation" loading="lazy">6</a><a href="#stage-7" title="Moving objects"><img src="/public/realityview/stage-07-dyn.jpg" alt="Moving objects" loading="lazy">7</a><a href="#stage-8" title="Occlusion and grounding"><img src="/public/realityview/stage-08-comp.jpg" alt="Occlusion and grounding" loading="lazy">8</a><a href="#stage-9" title="Temporal fusion and repair"><img src="/public/realityview/stage-09-fuse.jpg" alt="Temporal fusion and repair" loading="lazy">9</a><a href="#stage-10" title="Add the ego car"><img src="/public/realityview/stage-10-ego.jpg" alt="Add the ego car" loading="lazy">10</a><a href="#stage-11" title="One-step diffusion refinement, pedestrians restored"><img src="/public/realityview/stage-11-final.jpg" alt="One-step diffusion refinement, pedestrians restored" loading="lazy">11–12</a></nav>
-<div class="show-list" aria-live="polite">
-<figure class="show-stage k-io" id="stage-1"><div class="pic"><div class="pic-labels"><span>Front-left</span><span>Front</span><span>Front-right</span></div><img src="/public/realityview/stage-01-cams.jpg" alt="Three of the six cameras: front-left, front and front-right." loading="lazy"></div>
-<figcaption><div class="h"><span class="n">1</span><h3>Input</h3></div><p>Six surround cameras (current and past frames), LiDAR, 3D object boxes with tracks, and the ego pose.</p><p class="see">In the picture: Three of the six cameras: front-left, front and front-right.</p></figcaption></figure>
-<figure class="show-stage k-model" id="stage-2"><div class="pic"><img src="/public/realityview/stage-02-depth.jpg" alt="Metric depth of the front camera, red for near and blue for far. The sky has no depth and is painted dark." loading="lazy"></div>
-<figcaption><div class="h"><span class="n">2</span><h3>Multi-camera depth</h3><span class="k">Learned · 35.8M</span></div><p>Depth Anything 3 Small encodes the six cameras jointly into depth, confidence and cross-camera features; LiDAR then calibrates the depth to meters.</p><p class="see">In the picture: Metric depth of the front camera, red for near and blue for far. The sky has no depth and is painted dark.</p></figcaption></figure>
-<figure class="show-stage k-model" id="stage-3"><div class="pic"><img src="/public/realityview/stage-03-sem.jpg" alt="The front camera&#x27;s labels, one color per class." loading="lazy"></div>
-<figcaption><div class="h"><span class="n">3</span><h3>Semantic segmentation</h3><span class="k">Learned · 3.7M</span></div><p>Labels the picture with 19 street-scene classes: road, vegetation, sky, buildings and road users.</p><p class="see">In the picture: The front camera&#x27;s labels, one color per class.</p></figcaption></figure>
-<figure class="show-stage k-geom" id="stage-4"><div class="pic"><img src="/public/realityview/stage-04-surf.jpg" alt="Depth of the surface each chase-view pixel hits." loading="lazy"></div>
-<figcaption><div class="h"><span class="n">4</span><h3>Scene memory and ray query</h3><span class="k">Geometry</span></div><p>A 3D scene memory is updated with odometry. Rays cast from every pixel of the virtual camera give the surface depth in the chase view. The camera path is smoothed causally, so it does not bounce with the car.</p><p class="see">In the picture: Depth of the surface each chase-view pixel hits.</p></figcaption></figure>
-<figure class="show-stage k-geom" id="stage-5"><div class="pic"><img src="/public/realityview/stage-05-ray.jpg" alt="Colors gathered along the rays, at quarter resolution. Black means no reliable observation exists." loading="lazy"></div>
-<figcaption><div class="h"><span class="n">5</span><h3>Pick reliable observations</h3><span class="k">Geometry</span></div><p>Along each ray, the most reliable observation is picked across cameras and past frames, which gives the pixel its color.</p><p class="see">In the picture: Colors gathered along the rays, at quarter resolution. Black means no reliable observation exists.</p></figcaption></figure>
-<figure class="show-stage k-model" id="stage-6"><div class="pic"><img src="/public/realityview/stage-06-static.jpg" alt="The static scene only, with vehicles and pedestrians removed." loading="lazy"></div>
-<figcaption><div class="h"><span class="n">6</span><h3>Background generation</h3><span class="k">Learned · 51.7M</span></div><p>Generates the full background to fill what was never seen, then restores detail from the full-resolution photos.</p><p><b>Rules: </b>re-inject static detail; protect thin poles and signs; handle nearby guardrails; treat slow objects as static.</p><p class="see">In the picture: The static scene only, with vehicles and pedestrians removed.</p></figcaption></figure>
-<figure class="show-stage k-model" id="stage-7"><div class="pic"><img src="/public/realityview/stage-07-dyn.jpg" alt="Vehicles, riders and their contact shadows. The dark patch in the middle is the ego car&#x27;s shadow." loading="lazy"></div>
-<figcaption><div class="h"><span class="n">7</span><h3>Moving objects</h3><span class="k">Learned · 7.2M</span></div><p>Each object is mapped into its own frame along its track, and its appearance is rendered from volumetric features, material and multi-scale imaging. SAM 2.1 extracts the outlines of pedestrians and riders on every frame.</p><p><b>Rules: </b>vehicle texture memory; ground contact and contact shadows; re-inject photo detail.</p><p class="see">In the picture: Vehicles, riders and their contact shadows. The dark patch in the middle is the ego car&#x27;s shadow.</p></figcaption></figure>
-<figure class="show-stage k-geom" id="stage-8"><div class="pic"><img src="/public/realityview/stage-08-comp.jpg" alt="Static background and moving objects put together." loading="lazy"></div>
-<figcaption><div class="h"><span class="n">8</span><h3>Occlusion and grounding</h3><span class="k">Geometry</span></div><p>Depth decides what hides what, and vehicles and pedestrians are placed on the local ground.</p><p class="see">In the picture: Static background and moving objects put together.</p></figcaption></figure>
-<figure class="show-stage k-model" id="stage-9"><div class="pic"><img src="/public/realityview/stage-09-fuse.jpg" alt="Fewer seams and less flicker." loading="lazy"></div>
-<figcaption><div class="h"><span class="n">9</span><h3>Temporal fusion and repair</h3><span class="k">Learned · 1.5M</span></div><p>The previous result is aligned by motion, then fused with the current frame and repaired.</p><p class="see">In the picture: Fewer seams and less flicker.</p></figcaption></figure>
-<figure class="show-stage k-geom" id="stage-10"><div class="pic"><img src="/public/realityview/stage-10-ego.jpg" alt="The rendered picture before offline refinement." loading="lazy"></div>
-<figcaption><div class="h"><span class="n">10</span><h3>Add the ego car</h3><span class="k">Geometry</span></div><p>The model of the ego car and its shadow are drawn on top.</p><p class="see">In the picture: The rendered picture before offline refinement.</p></figcaption></figure>
-<figure class="show-stage k-post" id="stage-11"><div class="pic"><img src="/public/realityview/stage-11-final.jpg" alt="The final picture, with clearly less distortion and blocky texture. Pedestrians are far away at this moment and both steps give the same output, so one image stands for both." loading="lazy"></div>
-<figcaption><div class="h"><span class="n">11–12</span><h3>One-step diffusion refinement, pedestrians restored</h3><span class="k">Offline</span></div><p>A fine-tuned Difix denoises in one step and corrects the color, removing distortion, ghosting and blocky noise. Pedestrian regions are then blended back to the pixels from before refinement, so that people keep their shape.</p><p class="see">In the picture: The final picture, with clearly less distortion and blocky texture. Pedestrians are far away at this moment and both steps give the same output, so one image stands for both.</p></figcaption></figure>
-</div>
-<div class="show-nav"><button type="button">← Previous</button><button type="button">Next →</button></div>
-</div>
-<script>
-(function () {
-  var all = function (sel, base) { return Array.prototype.slice.call((base || document).querySelectorAll(sel)); };
-  all(".show-video").forEach(function (box) {
-    var v = box.querySelector("video"), btns = all(".show-chapters button", box);
-    var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var net = navigator.connection || {}, held = calm || net.saveData || window.innerWidth < 760;
-    var cur = 0;
-    function mark() { btns.forEach(function (b, i) { b.setAttribute("aria-current", i === cur ? "true" : "false"); }); }
-    function start() { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-    function open(i) { cur = i; v.removeAttribute("poster"); v.src = btns[i].getAttribute("data-src"); mark(); start(); }
-    btns.forEach(function (b, i) { b.addEventListener("click", function () { open(i); }); });
-    v.addEventListener("ended", function () { open((cur + 1) % btns.length); });      // the clips play as one reel
-    mark();
-    if (!held) { v.muted = true; start(); }
-  });
-  all(".show-stages").forEach(function (box) {
-    var figs = all(".show-stage", box), thumbs = all(".show-thumbs a", box), nav = all(".show-nav button", box), cur = -1;
-    var at = function (id) { return figs.map(function (f) { return f.id; }).indexOf(id); };
-    function show(i) {
-      if (i < 0 || i >= figs.length) return;
-      cur = i;
-      figs.forEach(function (f, k) { f.classList.toggle("on", k === i); });
-      thumbs.forEach(function (a, k) { a.setAttribute("aria-current", k === i ? "true" : "false"); });
-      var strip = thumbs[i].parentNode;
-      if (strip.scrollWidth > strip.clientWidth) strip.scrollLeft = thumbs[i].offsetLeft - (strip.clientWidth - thumbs[i].offsetWidth) / 2;
-      nav[0].disabled = i === 0; nav[1].disabled = i === figs.length - 1;
-      [i - 1, i + 1].forEach(function (k) { if (figs[k]) figs[k].querySelector("img").loading = "eager"; });
-    }
-    box.classList.add("is-live");
-    show(Math.max(0, at(location.hash.slice(1))));
-    if (at(location.hash.slice(1)) >= 0) box.scrollIntoView();
-    all('a[href^="#stage-"]').forEach(function (a) {
-      a.addEventListener("click", function (e) {
-        var i = at(a.getAttribute("href").slice(1));
-        if (i < 0) return;
-        e.preventDefault(); show(i);
-        if (!box.contains(a)) box.scrollIntoView({ block: "start" });
-      });
-    });
-    nav[0].addEventListener("click", function () { show(cur - 1); });
-    nav[1].addEventListener("click", function () { show(cur + 1); });
-    box.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowLeft") { show(cur - 1); } else if (e.key === "ArrowRight") { show(cur + 1); } else return;
-      e.preventDefault(); if (box.querySelector(".show-thumbs").contains(document.activeElement)) thumbs[cur].focus();
-    });
-  });
-})();
-</script>
-<h2 id="models">The models involved</h2>
-<p>The core is five models, about 100M parameters in total, all of which run on every frame. Two larger models are not counted in that figure.</p>
-<div class="show show-params">
-<table>
-<thead><tr><th>Model</th><th class="num">Parameters</th><th>Role and when it runs</th></tr></thead>
-<tbody>
-<tr><td>Background generation<span class="bar"><i style="width:100.0%"></i></span></td><td class="num">51.7M</td><td>core, every frame</td></tr>
-<tr><td>Multi-camera depth (Depth Anything 3 Small)<span class="bar"><i style="width:69.2%"></i></span></td><td class="num">35.8M</td><td>core, every frame</td></tr>
-<tr><td>Moving objects<span class="bar"><i style="width:13.9%"></i></span></td><td class="num">7.2M</td><td>core, every frame</td></tr>
-<tr><td>Semantic segmentation<span class="bar"><i style="width:7.2%"></i></span></td><td class="num">3.7M</td><td>core, every frame</td></tr>
-<tr><td>Temporal fusion and repair<span class="bar"><i style="width:2.9%"></i></span></td><td class="num">1.5M</td><td>core, every frame</td></tr>
-<tr><td>SAM 2.1</td><td class="num">~224M</td><td>outlines of pedestrians and riders, every frame</td></tr>
-<tr><td>Difix</td><td class="num">~1B</td><td>one-step diffusion refinement, offline</td></tr>
-</tbody>
-</table>
-</div>
-<h2 id="limits">Where it stands</h2>
-<ul>
-<li><strong>An offline prototype, not a real-time system.</strong> The final diffusion refinement is offline post-processing, and nothing here has been tested on a vehicle.</li>
-<li><strong>Object boxes are hand-labeled.</strong> The 3D boxes and tracks do not yet come from online perception.</li>
-<li><strong>Privacy.</strong> Readable license plates and nearby faces are blurred, which is why some vehicle rears and heads show a soft patch.</li>
-</ul>
-  </div>
-
-  <footer class="post-meta">
-    <p class="back-links"><a href="/#projects">&larr; Back to Projects</a> &middot; <a href="/">Home</a></p>
-  </footer>
-</article>
-
+    <label class="lock-keep"><input id="lock-keep" type="checkbox" checked> Remember on this device for 30 days</label>
+    <p id="lock-msg" class="lock-msg" role="status" aria-live="polite"></p>
+  </form>
+  <noscript><p class="lock-msg is-bad">Unlocking needs JavaScript.</p></noscript>
+  <p class="lock-back"><a href="/">&larr; Back to the home page</a></p>
+</section>
 </main>
 <footer class="site-footer">
   <div class="container footer-inner">
@@ -230,6 +60,437 @@
     </span>
   </div>
 </footer>
-<script src="/js/site.js?v=67200a6b88" defer></script>
+<script type="application/octet-stream" id="lock-data" data-salt="7b6acbfa3d1c935d6636719fc9247cf6" data-iter="600000" data-days="30" data-text="{&quot;busy&quot;: &quot;Checking…&quot;, &quot;wrong&quot;: &quot;That password is not right. Please try again.&quot;, &quot;unsupported&quot;: &quot;This browser cannot decrypt the page. Please use a recent browser and open the site over https.&quot;}">
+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
+sX8zK0Ve8NsYJbTR38vwag==
+</script>
+<script>
+(function () {
+  var d = document, root = d.documentElement, KEY = "site-access";
+  var data = d.getElementById("lock-data"), form = d.getElementById("lock-form"), input = d.getElementById("lock-pass");
+  var keep = d.getElementById("lock-keep"), msg = d.getElementById("lock-msg"), button = form.querySelector("button");
+  var text = JSON.parse(data.getAttribute("data-text"));
+  var saltHex = data.getAttribute("data-salt"), iter = parseInt(data.getAttribute("data-iter"), 10), days = parseFloat(data.getAttribute("data-days"));
+  function say(s, bad) { msg.textContent = s || ""; msg.className = "lock-msg" + (bad ? " is-bad" : ""); }
+  function reveal() { root.classList.remove("lock-wait"); try { input.focus(); } catch (e) {} }
+
+  /* the theme switch works on the lock screen too (js/site.js is not loaded here) */
+  Array.prototype.forEach.call(d.querySelectorAll(".theme-toggle"), function (b) {
+    b.addEventListener("click", function () {
+      var t = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", t);
+      try { localStorage.setItem("theme", t); } catch (e) {}
+    });
+  });
+
+  /* WebCrypto needs a secure context: plain http is sent to https, except on a local server */
+  if (location.protocol === "http:" && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+    location.replace("https://" + location.host + location.pathname + location.search + location.hash);
+    return;
+  }
+  var subtle = window.crypto && window.crypto.subtle;
+  if (!subtle || !window.TextEncoder || !window.TextDecoder || !window.Promise) {
+    input.disabled = true; button.disabled = true; reveal(); say(text.unsupported, true);
+    return;
+  }
+
+  function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return (b < 16 ? "0" : "") + b.toString(16); }).join(""); }
+  function unhex(s) { var a = new Uint8Array(s.length / 2); for (var i = 0; i < a.length; i++) a[i] = parseInt(s.substr(2 * i, 2), 16); return a; }
+  function bytes(s) { var a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+
+  function master(password) {
+    return subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]).then(function (k) {
+      return subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: unhex(saltHex), iterations: iter }, k, 256);
+    });
+  }
+  /* m: the master key. Resolves to the page's HTML; rejects when the key does not fit. */
+  function open(m) {
+    var raw = bytes(atob(data.textContent.replace(/\s+/g, "")));
+    var body = raw.subarray(0, raw.length - 32), tag = raw.subarray(raw.length - 32);
+    return subtle.importKey("raw", m, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]).then(function (k) {
+      return Promise.all([subtle.sign("HMAC", k, bytes("enc")), subtle.sign("HMAC", k, bytes("mac"))]);
+    }).then(function (keys) {
+      return Promise.all([subtle.importKey("raw", keys[0], { name: "AES-CBC" }, false, ["decrypt"]),
+                          subtle.importKey("raw", keys[1], { name: "HMAC", hash: "SHA-256" }, false, ["verify"])]);
+    }).then(function (keys) {
+      return subtle.verify("HMAC", keys[1], tag, body).then(function (ok) {
+        if (!ok) throw new Error("wrong key");
+        return subtle.decrypt({ name: "AES-CBC", iv: body.subarray(0, 16) }, keys[0], body.subarray(16));
+      });
+    }).then(function (plain) { return new TextDecoder("utf-8").decode(plain); });
+  }
+  /* replace this document with the real page; its scripts run as on a normal load. Only after the lock
+     page has been parsed: while the parser is active document.open() does nothing and the text is appended */
+  function show(page) {
+    if (d.readyState === "loading") {
+      d.addEventListener("DOMContentLoaded", function () { setTimeout(function () { show(page); }, 0); });
+      return;
+    }
+    var hash = location.hash;
+    d.open();
+    d.write(page);
+    d.close();
+    if (hash.length > 1) {
+      var jump = function () { try { var el = d.getElementById(decodeURIComponent(hash.slice(1))); if (el) el.scrollIntoView(); } catch (e) {} };
+      jump();
+      window.addEventListener("load", jump);
+    }
+  }
+
+  function stored() {
+    var places = [];
+    try { places.push(sessionStorage); } catch (e) {}
+    try { places.push(localStorage); } catch (e) {}
+    for (var i = 0; i < places.length; i++) {
+      try {
+        var v = JSON.parse(places[i].getItem(KEY));
+        if (v && v.s === saltHex && v.i === iter && (!v.t || v.t > Date.now())) return v.k;
+      } catch (e) {}
+    }
+    return null;
+  }
+  function store(k, remember) {
+    var v = JSON.stringify({ s: saltHex, i: iter, k: k, t: remember ? Date.now() + days * 864e5 : 0 });
+    try { (remember ? localStorage : sessionStorage).setItem(KEY, v); } catch (e) {}
+  }
+  function forget() {
+    try { sessionStorage.removeItem(KEY); } catch (e) {}
+    try { localStorage.removeItem(KEY); } catch (e) {}
+  }
+
+  var known = stored();
+  if (known) open(unhex(known)).then(show, function () { forget(); reveal(); });
+  else reveal();
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var password = input.value.replace(/^\s+|\s+$/g, "");
+    if (!password) return;
+    button.disabled = true; say(text.busy);
+    master(password).then(function (m) {
+      return open(m).then(function (page) { store(hex(m), keep.checked); return page; });
+    }).then(show, function () { button.disabled = false; say(text.wrong, true); input.select(); });
+  });
+})();
+</script>
 </body>
 </html>
